@@ -1,20 +1,24 @@
 {
   "name": "backend",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "node ./bin/www",
-    "start": "node ./bin/www"
+    "start": "node ./bin/www",
+    "postinstall": "prisma generate",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
-    "cookie-parser": "~1.4.4",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "debug": "~2.6.9",
-    "dotenv": "^16.3.1",
-    "express": "~4.16.1",
+    "debug": "^4.4.3",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
-    "morgan": "~1.9.1",
-    "pg": "^8.12.0"
+    "morgan": "^1.10.1",
+    "prisma": "^6.19.3"
   }
 }
