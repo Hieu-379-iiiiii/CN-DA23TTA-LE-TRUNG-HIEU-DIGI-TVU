@@ -1,9 +1,17 @@
-var express = require('express');
-var router = express.Router();
+const express = require('express');
+const router = express.Router();
+const controller = require('../controllers/users_controller');
+const { authenticate, requireAdmin } = require('../middleware/auth');
 
-/* GET users listing. */
-router.get('/', function(req, res, next) {
-  res.send('respond with a resource');
-});
+router.post('/register', controller.register);
+router.post('/login', controller.login);
+router.post('/logout', authenticate, controller.logout);
+
+router.get('/me', authenticate, controller.getMe);
+router.get('/', authenticate, requireAdmin, controller.getUsers);
+router.get('/:id', authenticate, controller.getUserById);
+router.put('/:id', authenticate, controller.updateUser);
+router.patch('/:id', authenticate, controller.updateUser);
+router.delete('/:id', authenticate, requireAdmin, controller.deleteUser);
 
 module.exports = router;
