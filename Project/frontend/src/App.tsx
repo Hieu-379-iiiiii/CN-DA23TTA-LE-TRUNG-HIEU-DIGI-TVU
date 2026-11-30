@@ -1,5 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import './App.css'
 import Header from './components/Header'
 import HomePage from './pages/HomePage'
 import CoursePage from './pages/CoursePage'
@@ -9,6 +8,8 @@ import DiscoverPage from './pages/DiscoverPage'
 import SearchPage from './pages/SearchPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import userPlaceholder from './assets/user_placeholder.jpeg'
+import PostPage from './pages/PostPage'
 
 function AppRoutes() {
 	const location = useLocation()
@@ -16,7 +17,7 @@ function AppRoutes() {
 
 	return (
 		<div className="app-shell">
-			{!isAuthPage && <Header avatarUrl="https://placehold.co/96x96/0f172a/ffffff?text=AR" />}
+			{!isAuthPage && <Header avatarUrl={userPlaceholder} />}
 			{isAuthPage ? (
 				<Routes>
 					<Route path="/login" element={<LoginPage />} />
@@ -27,10 +28,12 @@ function AppRoutes() {
 					<Routes>
 						<Route path="/" element={<HomePage />} />
 						<Route path="/course" element={<CoursePage />} />
+						<Route path="/course/:courseId" element={<CoursePage />} />
 						<Route path="/skill" element={<SkillPage />} />
 						<Route path="/user" element={<UserPage />} />
 						<Route path="/discover" element={<DiscoverPage />} />
 						<Route path="/search" element={<SearchPage />} />
+						<Route path="/post/:postId" element={<PostPage />} />
 						<Route path="*" element={<Navigate to="/" replace />} />
 					</Routes>
 				</main>

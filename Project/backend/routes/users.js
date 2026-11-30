@@ -6,7 +6,6 @@ const { authenticate, requireAdmin } = require('../middleware/auth');
 router.post('/register', controller.register);
 router.post('/login', controller.login);
 router.post('/logout', authenticate, controller.logout);
-
 router.get('/me', authenticate, controller.getMe);
 router.get('/', authenticate, requireAdmin, controller.getUsers);
 router.get('/:id', authenticate, controller.getUserById);

@@ -1,41 +1,72 @@
 require('dotenv').config();
 
-const createError = require('http-errors');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
 const cors = require('cors');
 
-const usersRouter = require('./routes/users');
-const postsRouter = require('./routes/posts');
-const coursesRouter = require('./routes/courses');
+const users = require('./routes/users');
+const posts = require('./routes/posts');
+const courses = require('./routes/courses');
+const skills = require('./routes/skills');
+const tags = require('./routes/tags');
+const series = require('./routes/series');
+const seriesPosts = require('./routes/series_posts');
+const postTags = require('./routes/post_tags');
+const tests = require('./routes/tests');
+const questions = require('./routes/questions');
+const options = require('./routes/options');
+const courseSteps = require('./routes/course_steps');
+const skillTrees = require('./routes/skill_trees');
+const skillTreeNodes = require('./routes/skill_tree_nodes');
+const cards = require('./routes/cards');
+const userStepProgress = require('./routes/user_step_progress');
+const userCourseProgress = require('./routes/user_course_progress');
+const search = require('./controllers/search_controller');
 
 const app = express();
 
-app.use(cors({
-  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,
-  credentials: true,
-}));
+app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true, credentials: true }));
 app.use(logger('dev'));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
-app.use('/api/users', usersRouter);
-app.use('/api/posts', postsRouter);
-app.use('/api/courses', coursesRouter);
+app.use('/api/users', users);
 
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: 'API endpoint not found' });
-});
+app.get('/api/search', search.searchAll);
+app.get('/api/search/posts', search.searchPosts);
+app.get('/api/search/courses', search.searchCourses);
+app.get('/api/search/skills', search.searchSkills);
+app.get('/api/search/series', search.searchSeries);
+app.get('/api/search/tests', search.searchTests);
+app.get('/api/posts/newest', search.newestPosts);
+app.get('/api/courses/newest', search.newestCourses);
+
+app.use('/api/posts', posts);
+app.use('/api/courses', courses);
+app.use('/api/skills', skills);
+app.use('/api/tags', tags);
+app.use('/api/series', series);
+app.use('/api/series-posts', seriesPosts);
+app.use('/api/post-tags', postTags);
+app.use('/api/tests', tests);
+app.use('/api/questions', questions);
+app.use('/api/options', options);
+app.use('/api/course-steps', courseSteps);
+app.use('/api/skill-trees', skillTrees);
+app.use('/api/skill-tree-nodes', skillTreeNodes);
+app.use('/api/cards', cards);
+app.use('/api/user-step-progress', userStepProgress);
+app.use('/api/user-course-progress', userCourseProgress);
+
+app.use((req, res) => res.status(404).json({ success: false, message: 'API endpoint not found' }));
 
 app.use((err, req, res, next) => {
   const status = err.status || 500;
   res.status(status).json({
     success: false,
-    message: status === 500 && process.env.NODE_ENV === 'production'
-      ? 'Internal server error'
-      : err.message,
+    message: status === 500 && process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message,
   });
 });
 

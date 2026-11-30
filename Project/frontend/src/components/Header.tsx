@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { apiRequest } from '../api'
+import type { User } from '../types/database'
 import './Header.css'
 
 interface HeaderProps {
@@ -9,8 +11,29 @@ interface HeaderProps {
 export default function Header({ avatarUrl }: HeaderProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token')
+    if (!token) {
+      setCurrentUser(null)
+      return
+    }
+
+    apiRequest<{ data: User }>('/api/users/me')
+      .then(response => setCurrentUser(response.data))
+      .catch(() => {
+        localStorage.removeItem('auth_token')
+        setCurrentUser(null)
+      })
+  }, [location.pathname])
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location.pathname, location.search])
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -43,6 +66,37 @@ export default function Header({ avatarUrl }: HeaderProps) {
       params.delete('q')
       navigate({ pathname: '/search', search: params.toString() ? `?${params.toString()}` : '' })
     }
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const closeMenu = (event: MouseEvent) => {
+      const target = event.target as Element
+      if (!target.closest('.profile-menu-area')) setMenuOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+
+    document.addEventListener('mousedown', closeMenu)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeMenu)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [menuOpen])
+
+  async function handleSignOut() {
+    try {
+      await apiRequest('/api/users/logout', { method: 'POST' })
+    } catch {
+      // Always remove the local session if the API call fails.
+    }
+    localStorage.removeItem('auth_token')
+    setCurrentUser(null)
+    setMenuOpen(false)
+    navigate('/login')
   }
 
   return (
@@ -117,19 +171,57 @@ export default function Header({ avatarUrl }: HeaderProps) {
             </button>
           </form>
 
-          <NavLink className="profile" to="/user">
-            <div className="profile-copy">
-              <strong>Alex Rivera</strong>
-            </div>
+          <div className="profile-menu-area">
+            <button
+              type="button"
+              className="profile"
+              onClick={() => setMenuOpen(open => !open)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+            >
+              <div className="profile-copy">
+                <strong>{currentUser?.name || ''}</strong>
+              </div>
 
-            <div className="avatar">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Alex Rivera" />
-              ) : (
-                'AR'
-              )}
-            </div>
-          </NavLink>
+              <div className="avatar">
+                {currentUser?.avatarUrl || avatarUrl ? (
+                  <img src={currentUser?.avatarUrl || avatarUrl} alt={currentUser?.name || 'Account'} />
+                ) : (
+                  currentUser ? (currentUser.name || 'User').slice(0, 2).toUpperCase() : null
+                )}
+              </div>
+            </button>
+
+            {menuOpen && (
+              <div className="account-menu" role="menu">
+                {currentUser ? (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => navigate('/user')}>
+                      <span>Hồ sơ</span><strong>My Profile</strong>
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => navigate('/course')}>
+                      <span>Khóa học</span><strong>My Courses</strong>
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => navigate('/skill')}>
+                      <span>Kỹ năng</span><strong>My Skills</strong>
+                    </button>
+                    <button type="button" role="menuitem" className="account-menu-danger" onClick={handleSignOut}>
+                      <span>Thoát tài khoản</span><strong>Sign out</strong>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" role="menuitem" className="account-menu-simple" onClick={() => navigate('/login')}>
+                      sign in
+                    </button>
+                    <button type="button" role="menuitem" className="account-menu-simple" onClick={() => navigate('/register')}>
+                      sign up
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>

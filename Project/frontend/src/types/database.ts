@@ -3,31 +3,44 @@ export type ProgressStatus = 'not_started' | 'in_progress' | 'completed'
 export interface User {
   id: string
   email: string
+  name?: string
   role: 'admin' | 'user'
-  major: string
-  year_of_study: number
-  avatar_url: string
-  score_info_data: number
-  score_com_collab: number
-  score_content_creation: number
-  score_safety: number
-  score_problem_solving: number
+  major?: string
+  yearOfStudy?: number
+  avatarUrl?: string
+  description?: string
+  scoreInfoData: number
+  scoreComCollab: number
+  scoreContentCreation: number
+  scoreSafety: number
+  scoreProblemSolving: number
 }
 
 export interface Skill {
   id: string
   name: string
-  description: string
-  icon_url?: string
-  parent_id?: string
+  description?: string
+  iconUrl?: string
+  parentId?: string
 }
 
 export interface Course {
   id: string
   title: string
   slug: string
-  description: string
-  image_url: string
-  completion_percentage: number
-  status: ProgressStatus
+  description?: string
+  imageUrl?: string
+  completionPercentage?: number
+  status?: ProgressStatus
+}
+
+export interface Post {
+  id: string
+  title: string
+  slug: string
+  content: string
+  imageUrl?: string
+  videoUrl?: string
+  authorId?: string
+  createdAt?: string
 }

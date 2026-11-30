@@ -1,29 +1,88 @@
 import Pentagon from '../components/Pentagon'
-import CourseCard from '../components/CourseCard'
-import { courses, currentUser, skills } from '../data/mockDatabase'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { apiRequest } from '../api'
+import type { Course, Post } from '../types/database'
 import './HomePage.css'
 
 export default function HomePage() {
-  const average = skills.length ? Math.round(skills.reduce((sum, _skill, index) => sum + [92,86,88,79,75][index], 0) / skills.length) : 0
+  const navigate = useNavigate()
+  const [courses, setCourses] = useState<Course[]>([])
+  const [posts, setPosts] = useState<Post[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    Promise.all([
+      apiRequest<{ data: Course[] }>('/api/courses/newest?limit=6'),
+      apiRequest<{ data: Post[] }>('/api/posts/newest?limit=6'),
+    ]).then(([courseResponse, postResponse]) => {
+      setCourses(courseResponse.data)
+      setPosts(postResponse.data)
+    }).catch((err) => {
+      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu trang chủ')
+      setCourses([])
+      setPosts([])
+    }).finally(() => setLoading(false))
+  }, [])
+
   return (
-    <>
+    <div className="home-page">
       <section className="page-heading">
-        <div><span className="eyebrow">Học tập</span><h1>Student Competence Overview</h1><p>Explore your digital skill domains, coursework and academic standing.</p></div>
-        <span className="mastery"><i />Overall Mastery: {average}%</span>
+        <div>
+          <Pentagon />
+          <h1>Khám phá nội dung mới nhất</h1>
+          <p>Khóa học và bài viết mới dành cho mọi người.</p>
+        </div>
       </section>
-      <Pentagon />
-      <div className="dashboard-grid">
-        <section className="panel courses-panel">
-          <div className="panel-heading"><div><h2>Enrolled Courses</h2><p>Active modules mapped to your competence matrix</p></div><span className="count-badge">{courses.length} Active</span></div>
-          <div className="course-grid">{courses.map((course, index) => (
-            <CourseCard key={course.id} code={`COURSE-${index + 1}`} title={course.title} meta={course.description} progress={course.completion_percentage} color={['#3b82f6','#10b981','#f59e0b','#f43f5e'][index]} imageUrl={course.image_url} onOpen={() => { window.location.href = '/course' }} />
-          ))}</div>
-        </section>
-        <section className="panel grades-panel">
-          <div className="panel-heading"><div><h2>My Profile</h2><p>{currentUser.major}</p></div><span className="count-badge">Year {currentUser.year_of_study}</span></div>
-          <div className="stat-grid"><div className="dark-stat"><span>Info & data</span><strong>{currentUser.score_info_data}%</strong></div><div><span>Creation</span><strong>{currentUser.score_content_creation}%</strong></div><div><span>Solving</span><strong>{currentUser.score_problem_solving}%</strong></div></div>
-        </section>
-      </div>
-    </>
+
+      {error && <p className="auth-recovery-note">{error}</p>}
+
+      <section className="home-section">
+        <div className="home-section-heading">
+          <div><span className="section-kicker">HỌC NGAY</span><h2>Các khóa học mới</h2></div>
+          <button type="button" onClick={() => navigate('/course')}>Xem tất cả →</button>
+        </div>
+
+        {loading ? <p className="home-loading">Đang tải khóa học...</p> : (
+          <div className="home-course-grid">
+            {courses.map(course => (
+              <button className="home-course-card" type="button" key={course.id} onClick={() => navigate(`/course/${course.id}`)}>
+                {course.imageUrl && <img src={course.imageUrl} alt="" />}
+                <div className="home-course-body">
+                  <span>Khóa học mới</span>
+                  <h3>{course.title}</h3>
+                  <p>{course.description || 'Khám phá nội dung và kỹ năng trong khóa học này.'}</p>
+                  <strong>Xem khóa học →</strong>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="home-section">
+        <div className="home-section-heading">
+          <div><span className="section-kicker">ĐỌC THÊM</span><h2>Các bài viết mới và nổi bật</h2></div>
+          <button type="button" onClick={() => navigate('/search?type=post')}>Xem tất cả →</button>
+        </div>
+
+        {loading ? <p className="home-loading">Đang tải bài viết...</p> : (
+          <div className="home-post-grid">
+            {posts.map(post => (
+              <article className="home-post-card" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.id}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.id}`) }}>
+                {post.imageUrl && <img src={post.imageUrl} alt="" />}
+                <div className="home-post-body">
+                  <span>Bài viết</span>
+                  <h3>{post.title}</h3>
+                  <p>{post.content}</p>
+                  <button type="button" onClick={() => navigate(`/post/${post.id}`)}>Đọc bài →</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   )
 }

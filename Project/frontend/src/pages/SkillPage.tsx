@@ -1,8 +1,32 @@
-import { skills, currentUser } from '../data/mockDatabase'
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../api'
+import type { Skill, User } from '../types/database'
 import './SkillPage.css'
 
 export default function SkillPage() {
-  const scores = [currentUser.score_info_data, currentUser.score_com_collab, currentUser.score_content_creation, currentUser.score_safety, currentUser.score_problem_solving]
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
+
+  useEffect(() => {
+    Promise.all([
+      apiRequest<{ data: Skill[] }>('/api/skills?limit=100'),
+      apiRequest<{ data: User }>('/api/users/me'),
+    ]).then(([skillResponse, userResponse]) => {
+      setSkills(skillResponse.data)
+      setCurrentUser(userResponse.data)
+    }).catch(() => {
+      setSkills([])
+      setCurrentUser(null)
+    })
+  }, [])
+
+  const scores = currentUser ? [
+    currentUser.scoreInfoData,
+    currentUser.scoreComCollab,
+    currentUser.scoreContentCreation,
+    currentUser.scoreSafety,
+    currentUser.scoreProblemSolving,
+  ] : [0, 0, 0, 0, 0]
   const colors = ['#3b82f6','#f59e0b','#10b981','#eab308','#f43f5e']
   return <>
     <section className="page-heading"><div><span className="eyebrow">Personal Competence</span><h1>My Skills</h1><p>Track the competencies earned from lessons and assessments.</p></div></section>

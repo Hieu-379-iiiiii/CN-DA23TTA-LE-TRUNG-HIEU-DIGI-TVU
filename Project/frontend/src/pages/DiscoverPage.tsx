@@ -1,15 +1,32 @@
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { courses, skills } from '../data/mockDatabase'
+import { apiRequest } from '../api'
+import type { Course, Post, Skill } from '../types/database'
 import './DiscoverPage.css'
-
-const posts = [
-  { id: 'post-1', tag: 'Xu hướng', title: 'AI đang thay đổi cách học và làm việc như thế nào?', excerpt: 'Khám phá những thay đổi thiết thực của trí tuệ nhân tạo trong giáo dục kỹ thuật số.', readTime: '6 phút đọc', image: 'https://placehold.co/960x540/0f172a/e2e8f0?text=AI+in+Education' },
-  { id: 'post-2', tag: 'Mẹo học tập', title: '5 cách xây dựng thói quen học tập bền vững', excerpt: 'Những phương pháp đơn giản giúp duy trì động lực và tiến bộ mỗi ngày.', readTime: '4 phút đọc', image: 'https://placehold.co/960x540/dbeafe/1d4ed8?text=Learning+Habits' },
-  { id: 'post-3', tag: 'Kỹ năng số', title: 'Tư duy phản biện trong thời đại thông tin', excerpt: 'Cách kiểm tra nguồn, nhận diện thiên kiến và đánh giá dữ liệu đáng tin cậy.', readTime: '5 phút đọc', image: 'https://placehold.co/960x540/d1fae5/047857?text=Critical+Thinking' },
-]
 
 export default function DiscoverPage() {
   const navigate = useNavigate()
+  const [courses, setCourses] = useState<Course[]>([])
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [posts, setPosts] = useState<Post[]>([])
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    Promise.all([
+      apiRequest<{ data: Course[] }>('/api/courses/newest?limit=100'),
+      apiRequest<{ data: Skill[] }>('/api/skills?limit=100'),
+      apiRequest<{ data: Post[] }>('/api/posts/newest?limit=100'),
+    ]).then(([courseResponse, skillResponse, postResponse]) => {
+      setCourses(courseResponse.data)
+      setSkills(skillResponse.data)
+      setPosts(postResponse.data)
+    }).catch((err) => {
+      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu')
+      setCourses([])
+      setSkills([])
+      setPosts([])
+    })
+  }, [])
 
   return (
     <div className="discover-page">
@@ -26,20 +43,22 @@ export default function DiscoverPage() {
         </button>
       </section>
 
+      {error && <p className="auth-recovery-note">{error}</p>}
+
       <section className="discover-section">
         <div className="discover-section-heading">
           <div><span className="section-kicker">GỢI Ý CHO BẠN</span><h2>Khóa học nổi bật</h2></div>
-          <button type="button">Xem tất cả →</button>
+          <button type="button" onClick={() => navigate('/course')}>Xem tất cả →</button>
         </div>
         <div className="discover-course-grid">
           {courses.slice(0, 3).map((course, index) => (
             <button className="discover-course-card" type="button" key={course.id} onClick={() => navigate('/course')}>
-              <img src={course.image_url} alt="" />
+              {course.imageUrl && <img src={course.imageUrl} alt="" />}
               <div className="discover-course-body">
                 <span className={`course-level level-${index}`}>{index === 0 ? 'Nâng cao' : index === 1 ? 'Cơ bản' : 'Trung cấp'}</span>
                 <h3>{course.title}</h3>
                 <p>{course.description}</p>
-                <div className="discover-progress"><span style={{ width: `${course.completion_percentage}%` }} /></div>
+                <div className="discover-progress"><span style={{ width: `${course.completionPercentage || 0}%` }} /></div>
               </div>
             </button>
           ))}
@@ -65,17 +84,17 @@ export default function DiscoverPage() {
       <section className="discover-section">
         <div className="discover-section-heading">
           <div><span className="section-kicker">ĐỌC THÊM</span><h2>Bài viết dành cho bạn</h2></div>
-          <button type="button">Xem tất cả bài viết →</button>
+          <button type="button" onClick={() => navigate('/search?type=post')}>Xem tất cả bài viết →</button>
         </div>
         <div className="discover-post-grid">
-          {posts.map(post => (
-            <article className="discover-post-card" key={post.id}>
-              <img src={post.image} alt="" />
+          {posts.slice(0, 3).map(post => (
+            <article className="discover-post-card" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.id}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.id}`) }}>
+              {post.imageUrl && <img src={post.imageUrl} alt="" />}
               <div className="discover-post-body">
-                <span>{post.tag}</span>
+                <span>Bài viết</span>
                 <h3>{post.title}</h3>
-                <p>{post.excerpt}</p>
-                <div><strong>{post.readTime}</strong><button type="button">Đọc bài →</button></div>
+                <p>{post.content}</p>
+                <div><strong>{post.slug}</strong><button type="button" onClick={() => navigate(`/post/${post.id}`)}>Đọc bài →</button></div>
               </div>
             </article>
           ))}

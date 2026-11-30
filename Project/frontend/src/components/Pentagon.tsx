@@ -48,15 +48,6 @@ export default function Pentagon() {
             <div className="inspector-meta"><span style={{ background: selected.color }}>0{selected.id} • {selected.code}</span><strong>Level {selected.level} • {selected.score} pts</strong></div>
             <h3>{selected.title}</h3>
             <p>Explore lessons and assessments linked to this competence area.</p>
-            <div className="inspector-footer"><span>Linked course</span><strong>{selected.course}</strong></div>
-          </div>
-          <div className="domain-list">
-            {sectors.map((sector) => (
-              <button key={sector.id} type="button" className={active === sector.id ? 'domain-row selected' : 'domain-row'} onMouseEnter={() => setActive(sector.id)} onClick={() => setActive(sector.id)}>
-                <span className="domain-dot" style={{ background: sector.color }} />
-                <span>0{sector.id} • {sector.short}</span><strong style={{ color: sector.color }}>{sector.score}%</strong>
-              </button>
-            ))}
           </div>
         </div>
       </div>

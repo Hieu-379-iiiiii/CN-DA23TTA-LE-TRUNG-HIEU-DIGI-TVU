@@ -67,3 +67,154 @@
         display: none;
     }
 }
+
+.course-detail {
+    display: grid;
+    gap: 24px;
+}
+
+.course-back {
+    width: fit-content;
+    border: 0;
+    background: transparent;
+    color: #2563eb;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.course-detail-hero {
+    display: grid;
+    grid-template-columns: minmax(280px, 42%) 1fr;
+    gap: 32px;
+    align-items: center;
+    padding: 28px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 18px;
+    background: #fff;
+}
+
+.course-detail-hero > img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    border-radius: 14px;
+}
+
+.course-detail-hero h1 {
+    margin: 8px 0 10px;
+    font-size: clamp(28px, 4vw, 44px);
+}
+
+.course-detail-hero p {
+    color: #64748b;
+    line-height: 1.7;
+}
+
+.course-detail-progress {
+    display: flex;
+    justify-content: space-between;
+    margin: 18px 0 8px;
+    color: #475569;
+}
+
+.course-detail-progress strong {
+    color: #2563eb;
+}
+
+.course-lessons {
+    display: grid;
+    padding: 12px 24px 24px;
+}
+
+.course-lesson {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.course-lesson:last-child {
+    border-bottom: 0;
+}
+
+.lesson-number {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 800;
+}
+
+.course-lesson strong {
+    display: block;
+    color: #0f172a;
+}
+
+.course-lesson p,
+.course-empty {
+    margin: 3px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.lesson-type {
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.skill-tree-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 24px;
+}
+
+.skill-tree-node {
+    min-width: 150px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.skill-tree-node span {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #0f172a;
+    color: #fff;
+    font-size: 12px;
+}
+
+@media (max-width: 760px) {
+    .course-detail-hero {
+        grid-template-columns: 1fr;
+        padding: 18px;
+    }
+
+    .course-lessons {
+        padding: 8px 16px 16px;
+    }
+
+    .course-lesson {
+        grid-template-columns: 40px 1fr;
+    }
+
+    .lesson-type {
+        display: none;
+    }
+}

@@ -1,0 +1,10 @@
+const express = require('express');
+const router = express.Router();
+const { seriesPosts } = require('../controllers/join_tables_controller');
+router.get('/', seriesPosts.getAll);
+router.get('/:seriesId/:postId', seriesPosts.getById);
+router.post('/', seriesPosts.create);
+router.put('/:seriesId/:postId', seriesPosts.update);
+router.patch('/:seriesId/:postId', seriesPosts.update);
+router.delete('/:seriesId/:postId', seriesPosts.remove);
+module.exports = router;
