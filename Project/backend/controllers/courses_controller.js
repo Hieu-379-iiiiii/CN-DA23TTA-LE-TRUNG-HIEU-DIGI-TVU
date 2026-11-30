@@ -1,7 +1,7 @@
 const { Course } = require('../models');
 
 function isValidId(id) {
-  return /^\d+$/.test(String(id));
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id));
 }
 
 exports.getCourses = async (req, res) => {
