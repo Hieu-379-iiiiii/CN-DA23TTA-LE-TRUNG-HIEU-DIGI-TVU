@@ -12,6 +12,7 @@ CREATE TABLE users (
     major VARCHAR(100),
     year_of_study INT,
     avatar_url TEXT,
+    description TEXT,
 
     -- 5 DigComp
     score_info_data INT NOT NULL DEFAULT 0,
