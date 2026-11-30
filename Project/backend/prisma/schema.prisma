@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  user
+
+  @@map("role_enum")
+}
+
+enum ProgressStatus {
+  not_started
+  in_progress
+  completed
+
+  @@map("progress_status_enum")
+}
+
+enum StepType {
+  post
+  test
+  series
+
+  @@map("step_type_enum")
+}
+
+model User {
+  id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                 String              @unique @db.VarChar(255)
+  password              String              @db.VarChar(255)
+  name                  String?             @db.VarChar(255)
+  role                  Role                @default(user)
+  major                 String?             @db.VarChar(100)
+  yearOfStudy           Int?                @map("year_of_study")
+  avatarUrl             String?             @map("avatar_url")
+  description           String?
+  scoreInfoData         Int                 @default(0) @map("score_info_data")
+  scoreComCollab        Int                 @default(0) @map("score_com_collab")
+  scoreContentCreation  Int                 @default(0) @map("score_content_creation")
+  scoreSafety           Int                 @default(0) @map("score_safety")
+  scoreProblemSolving   Int                 @default(0) @map("score_problem_solving")
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  posts                 Post[]
+  courses               Course[]
+  stepProgress          UserStepProgress[]
+  courseProgress        UserCourseProgress[]
+
+  @@map("users")
+}
+
+model Skill {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String           @unique @db.VarChar(100)
+  description String?
+  iconUrl     String?          @map("icon_url") @db.VarChar(255)
+  parentId    String?          @map("parent_id") @db.Uuid
+  parent      Skill?           @relation("SkillParent", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Skill[]          @relation("SkillParent")
+  treeNodes   SkillTreeNode[]
+
+  @@map("skills")
+}
+
+model Tag {
+  id    String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name  String     @unique @db.VarChar(50)
+  slug  String     @unique @db.VarChar(50)
+  posts PostTag[]
+
+  @@map("tags")
+}
+
+model Post {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title     String          @db.VarChar(255)
+  slug      String          @unique @db.VarChar(255)
+  content   String
+  imageUrl  String?         @map("image_url")
+  videoUrl  String?         @map("video_url") @db.VarChar(255)
+  authorId  String?         @map("author_id") @db.Uuid
+  author    User?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  tags      PostTag[]
+  series    SeriesPost[]
+  steps     CourseStep[]
+  skillTargets SkillTreeNode[] @relation("PostSkillTarget")
+  cards     Card[]
+
+  @@map("posts")
+}
+
+model PostTag {
+  postId String @map("post_id") @db.Uuid
+  tagId  String @map("tag_id") @db.Uuid
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tags")
+}
+
+model Series {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String          @db.VarChar(255)
+  slug        String          @unique @db.VarChar(255)
+  description String?
+  imageUrl    String?         @map("image_url")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  posts       SeriesPost[]
+  steps       CourseStep[]
+  skillTargets SkillTreeNode[] @relation("SeriesSkillTarget")
+
+  @@map("series")
+}
+
+model SeriesPost {
+  seriesId  String @map("series_id") @db.Uuid
+  postId    String @map("post_id") @db.Uuid
+  stepNumber Int   @map("step_number")
+  series    Series @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  post      Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([seriesId, postId])
+  @@unique([seriesId, stepNumber])
+  @@map("series_posts")
+}
+
+model Test {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String       @db.VarChar(255)
+  passingScore Int?        @default(70) @map("passing_score")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  questions   Question[]
+  steps       CourseStep[]
+  cards       Card[]
+
+  @@map("tests")
+}
+
+model Question {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  testId       String   @map("test_id") @db.Uuid
+  questionText String   @map("question_text")
+  test         Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  options      Option[]
+
+  @@map("questions")
+}
+
+model Option {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  optionText String   @map("option_text")
+  isCorrect  Boolean  @default(false) @map("is_correct")
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("options")
+}
+
+model Course {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String               @db.VarChar(255)
+  slug        String               @unique @db.VarChar(255)
+  description String?
+  imageUrl    String?              @map("image_url")
+  createdBy   String?              @map("created_by") @db.Uuid
+  creator     User?                @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  steps       CourseStep[]
+  progress    UserCourseProgress[]
+  skillTargets SkillTreeNode[]      @relation("CourseSkillTarget")
+
+  @@map("courses")
+}
+
+model CourseStep {
+  id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courseId  String             @map("course_id") @db.Uuid
+  stepNumber Int               @map("step_number")
+  stepType  StepType           @map("step_type")
+  postId    String?            @map("post_id") @db.Uuid
+  testId    String?            @map("test_id") @db.Uuid
+  seriesId  String?            @map("series_id") @db.Uuid
+  course    Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  post      Post?              @relation(fields: [postId], references: [id], onDelete: SetNull)
+  test      Test?              @relation(fields: [testId], references: [id], onDelete: SetNull)
+  series    Series?            @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  progress  UserStepProgress[]
+
+  @@unique([courseId, stepNumber])
+  @@map("course_steps")
+}
+
+model SkillTree {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String          @db.VarChar(255)
+  description String?
+  nodes       SkillTreeNode[]
+
+  @@map("skill_trees")
+}
+
+model SkillTreeNode {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  skillTreeId    String    @map("skill_tree_id") @db.Uuid
+  skillId        String    @map("skill_id") @db.Uuid
+  parentNodeId   String?   @map("parent_node_id") @db.Uuid
+  positionX      Float     @default(0) @map("position_x")
+  positionY      Float     @default(0) @map("position_y")
+  targetCourseId String?   @map("target_course_id") @db.Uuid
+  targetSeriesId String?   @map("target_series_id") @db.Uuid
+  targetPostId   String?   @map("target_post_id") @db.Uuid
+  skillTree      SkillTree @relation(fields: [skillTreeId], references: [id], onDelete: Cascade)
+  skill          Skill     @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  parentNode     SkillTreeNode?  @relation("SkillTreeNodeParent", fields: [parentNodeId], references: [id], onDelete: Cascade)
+  childNodes     SkillTreeNode[] @relation("SkillTreeNodeParent")
+  targetCourse   Course?   @relation("CourseSkillTarget", fields: [targetCourseId], references: [id], onDelete: SetNull)
+  targetSeries   Series?   @relation("SeriesSkillTarget", fields: [targetSeriesId], references: [id], onDelete: SetNull)
+  targetPost     Post?     @relation("PostSkillTarget", fields: [targetPostId], references: [id], onDelete: SetNull)
+
+  @@unique([skillTreeId, positionX, positionY])
+  @@map("skill_tree_nodes")
+}
+
+model Card {
+  id             String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title          String  @db.VarChar(255)
+  imageUrl       String? @map("image_url")
+  targetLessonId String? @map("target_lesson_id") @db.Uuid
+  targetTestId   String? @map("target_test_id") @db.Uuid
+  targetLesson   Post?   @relation(fields: [targetLessonId], references: [id], onDelete: SetNull)
+  targetTest     Test?   @relation(fields: [targetTestId], references: [id], onDelete: SetNull)
+
+  @@map("cards")
+}
+
+model UserStepProgress {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String         @map("user_id") @db.Uuid
+  courseStepId String         @map("course_step_id") @db.Uuid
+  status       ProgressStatus @default(not_started)
+  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseStep   CourseStep     @relation(fields: [courseStepId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseStepId])
+  @@map("user_step_progress")
+}
+
+model UserCourseProgress {
+  id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String         @map("user_id") @db.Uuid
+  courseId             String         @map("course_id") @db.Uuid
+  completionPercentage Int            @default(0) @map("completion_percentage")
+  status               ProgressStatus @default(not_started)
+  updatedAt            DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course               Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@map("user_course_progress")
+}
