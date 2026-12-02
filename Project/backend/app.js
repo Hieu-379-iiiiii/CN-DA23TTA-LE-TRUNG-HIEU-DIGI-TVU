@@ -22,6 +22,7 @@ const skillTreeNodes = require('./routes/skill_tree_nodes');
 const cards = require('./routes/cards');
 const userStepProgress = require('./routes/user_step_progress');
 const userCourseProgress = require('./routes/user_course_progress');
+const uploads = require('./routes/uploads');
 const search = require('./controllers/search_controller');
 
 const app = express();
@@ -31,6 +32,7 @@ app.use(logger('dev'));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
+app.use('/uploads', express.static(require('path').join(__dirname, 'uploads')));
 
 app.use('/api/users', users);
 
@@ -59,6 +61,7 @@ app.use('/api/skill-tree-nodes', skillTreeNodes);
 app.use('/api/cards', cards);
 app.use('/api/user-step-progress', userStepProgress);
 app.use('/api/user-course-progress', userCourseProgress);
+app.use('/api/uploads', uploads);
 
 app.use((req, res) => res.status(404).json({ success: false, message: 'API endpoint not found' }));
 
