@@ -52,6 +52,72 @@
     font-weight: 800;
 }
 
+/* Profile Editing */
+.profile-edit-button,
+.profile-save-button {
+    border: 0;
+    border-radius: 10px;
+    background: #2563eb;
+    color: white;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.profile-edit-button {
+    margin-left: auto;
+    padding: 10px 14px;
+}
+
+.profile-edit-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.profile-edit-heading h1 { margin: 4px 0 0; }
+
+.profile-secondary-button {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: white;
+    padding: 10px 14px;
+    cursor: pointer;
+}
+
+.profile-edit-form {
+    display: grid;
+    gap: 16px;
+}
+
+.profile-edit-form label {
+    display: grid;
+    gap: 7px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.profile-edit-form input,
+.profile-edit-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 11px 12px;
+    font: inherit;
+    font-weight: 500;
+    resize: vertical;
+}
+
+.profile-save-button {
+    min-height: 44px;
+}
+
+.profile-save-button:disabled { opacity: .65; cursor: wait; }
+.profile-description { margin: 22px 0 0; color: #475569; line-height: 1.7; }
+.profile-error { color: #dc2626; margin: 0; }
+
 /* Mobile */
 @media (max-width: 620px) {
     .user-details {
@@ -60,5 +126,11 @@
 
     .user-profile-head {
         align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .profile-edit-button {
+        width: 100%;
+        margin: 4px 0 0;
     }
 }

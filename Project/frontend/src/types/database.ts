@@ -32,6 +32,9 @@ export interface Course {
   imageUrl?: string
   completionPercentage?: number
   status?: ProgressStatus
+  steps?: CourseStepDetail[]
+  skillTree?: CourseSkillTree | null
+  progress?: CourseProgressDetail | null
 }
 
 export interface Post {
@@ -43,4 +46,37 @@ export interface Post {
   videoUrl?: string
   authorId?: string
   createdAt?: string
+}
+
+export interface CourseStepDetail {
+  id: string
+  courseId: string
+  stepNumber: number
+  stepType: 'post' | 'test' | 'series'
+  postId?: string
+  seriesId?: string
+  testId?: string
+  title: string
+}
+
+export interface CourseSkillNode {
+  id: string
+  skillTreeId: string
+  skillId: string
+  skillName: string
+  parentNodeId?: string
+  positionX: number
+  positionY: number
+}
+
+export interface CourseSkillTree {
+  id: string
+  title: string
+  description?: string
+  nodes: CourseSkillNode[]
+}
+
+export interface CourseProgressDetail {
+  completionPercentage: number
+  status: ProgressStatus
 }

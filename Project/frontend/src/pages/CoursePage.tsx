@@ -11,76 +11,29 @@ interface CourseProgress {
   status: 'not_started' | 'in_progress' | 'completed'
 }
 
-interface CourseStep {
-  id: string
-  courseId: string
-  stepNumber: number
-  stepType: 'post' | 'test' | 'series'
-  postId?: string
-  testId?: string
-  seriesId?: string
-}
-
-interface SkillTree {
-  id: string
-  title: string
-  description?: string
-}
-
-interface SkillTreeNode {
-  id: string
-  skillTreeId: string
-  skillId: string
-  parentNodeId?: string
-  positionX: number
-  positionY: number
-  targetCourseId?: string
-  targetSeriesId?: string
-  targetPostId?: string
-}
-
-interface LessonResource {
-  id: string
-  title: string
-}
-
 export default function CoursePage() {
   const navigate = useNavigate()
   const { courseId } = useParams()
   const [courses, setCourses] = useState<Course[]>([])
   const [progress, setProgress] = useState<CourseProgress[]>([])
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
-  const [steps, setSteps] = useState<CourseStep[]>([])
-  const [skillTrees, setSkillTrees] = useState<SkillTree[]>([])
-  const [skillNodes, setSkillNodes] = useState<SkillTreeNode[]>([])
-  const [lessonResources, setLessonResources] = useState<Map<string, LessonResource>>(new Map())
-  const [skills, setSkills] = useState<Map<string, string>>(new Map())
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<'all' | 'in_progress' | 'completed'>('all')
 
   useEffect(() => {
     if (courseId) {
-      Promise.all([
-        apiRequest<{ data: Course }>(`/api/courses/${courseId}`),
-        apiRequest<{ data: CourseStep[] }>(`/api/course-steps?limit=100&orderBy=stepNumber&order=ASC`),
-        apiRequest<{ data: SkillTree[] }>('/api/skill-trees?limit=100'),
-        apiRequest<{ data: SkillTreeNode[] }>('/api/skill-tree-nodes?limit=100'),
-        apiRequest<{ data: CourseProgress[] }>('/api/user-course-progress?limit=100'),
-        apiRequest<{ data: LessonResource[] }>('/api/posts?limit=100'),
-        apiRequest<{ data: LessonResource[] }>('/api/series?limit=100'),
-        apiRequest<{ data: LessonResource[] }>('/api/tests?limit=100'),
-        apiRequest<{ data: { id: string; name: string }[] }>('/api/skills?limit=100'),
-      ]).then(([courseResponse, stepResponse, treeResponse, nodeResponse, progressResponse, postResponse, seriesResponse, testResponse, skillResponse]) => {
-        setSelectedCourse(courseResponse.data)
-        setSteps(stepResponse.data.filter(step => step.courseId === courseId))
-        setSkillTrees(treeResponse.data)
-        setSkillNodes(nodeResponse.data)
-        setProgress(progressResponse.data)
-        const resources = new Map<string, LessonResource>()
-        ;[...postResponse.data, ...seriesResponse.data, ...testResponse.data].forEach(resource => resources.set(resource.id, resource))
-        setLessonResources(resources)
-        setSkills(new Map(skillResponse.data.map(skill => [skill.id, skill.name])))
-      }).catch((err) => setError(err instanceof Error ? err.message : 'Không thể tải khóa học'))
+      apiRequest<{ data: Course }>(`/api/courses/${courseId}`)
+        .then(response => {
+          setSelectedCourse(response.data)
+          setProgress(response.data.progress ? [
+            {
+              courseId,
+              completionPercentage: response.data.progress.completionPercentage,
+              status: response.data.progress.status,
+            },
+          ] : [])
+        })
+        .catch(err => setError(err instanceof Error ? err.message : 'Không thể tải khóa học'))
       return
     }
 
@@ -103,17 +56,11 @@ export default function CoursePage() {
     }
 
     const courseProgress = progress.find(item => item.courseId === courseId)
-    const lessonNames: Record<string, string> = {
-      post: 'Bài học',
-      series: 'Chuỗi bài học',
-      test: 'Bài kiểm tra',
-    }
 
     return (
       <div className="course-detail">
         <button type="button" className="course-back" onClick={() => navigate('/course')}>← Tất cả khóa học</button>
         <section className="course-detail-hero">
-          {selectedCourse.imageUrl && <img src={selectedCourse.imageUrl} alt={selectedCourse.title} />}
           <div>
             <span className="eyebrow">{selectedCourse.slug}</span>
             <h1>{selectedCourse.title}</h1>
@@ -127,28 +74,29 @@ export default function CoursePage() {
         </section>
 
         <section className="course-lessons-panel panel">
-          <div className="panel-heading"><div><h2>Nội dung khóa học</h2><p>{steps.length} bước học</p></div></div>
+          <div className="panel-heading"><div><h2>Nội dung khóa học</h2><p>{selectedCourse.steps?.length || 0} bước học</p></div></div>
           <div className="course-lessons">
-            {steps.length === 0 && <p className="course-empty">Khóa học chưa có bài học.</p>}
-            {steps.map(step => {
-              const resourceId = step.postId || step.seriesId || step.testId
-              const resourceTitle = resourceId ? lessonResources.get(resourceId)?.title : undefined
-              return (
-                <article className="course-lesson" key={step.id}>
-                  <span className="lesson-number">{step.stepNumber}</span>
-                  <div><strong>{resourceTitle || lessonNames[step.stepType]}</strong><p>{lessonNames[step.stepType]} {step.stepNumber}</p></div>
-                  <span className="lesson-type">{step.stepType}</span>
-                </article>
-              )
-            })}
+            {!selectedCourse.steps?.length && <p className="course-empty">Khóa học chưa có bài học.</p>}
+            {selectedCourse.steps?.map(step => (
+              <article className="course-lesson" key={step.id}>
+                <span className="lesson-number">{step.stepNumber}</span>
+                <div><strong>{step.title}</strong><p>{step.stepType === 'post' ? 'Bài học' : step.stepType === 'series' ? 'Chuỗi bài học' : 'Bài kiểm tra'} {step.stepNumber}</p></div>
+                <span className="lesson-type">{step.stepType}</span>
+              </article>
+            ))}
           </div>
         </section>
 
-        {skillTrees.length > 0 && (
+        {selectedCourse.skillTree && (
           <section className="course-skill-tree panel">
-            <div className="panel-heading"><div><h2>Lộ trình kỹ năng</h2><p>{skillTrees[0].description}</p></div></div>
+            <div className="panel-heading"><div><h2>{selectedCourse.skillTree.title}</h2><p>{selectedCourse.skillTree.description}</p></div></div>
             <div className="skill-tree-list">
-              {skillNodes.map(node => <article className="skill-tree-node" key={node.id}><span>{Math.max(1, node.positionY === 0 ? 1 : Math.round(node.positionY / 180) + 1)}</span><strong>{skills.get(node.skillId) || 'Kỹ năng số'}</strong></article>)}
+              {selectedCourse.skillTree.nodes.map(node => (
+                <article className="course-skill-tree-node" key={node.id}>
+                  <span>{Math.max(1, node.positionY === 0 ? 1 : Math.round(node.positionY / 180) + 1)}</span>
+                  <strong>{node.skillName}</strong>
+                </article>
+              ))}
             </div>
           </section>
         )}

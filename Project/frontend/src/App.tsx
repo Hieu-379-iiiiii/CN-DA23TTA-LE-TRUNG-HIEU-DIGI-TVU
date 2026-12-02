@@ -31,6 +31,7 @@ function AppRoutes() {
 						<Route path="/course/:courseId" element={<CoursePage />} />
 						<Route path="/skill" element={<SkillPage />} />
 						<Route path="/user" element={<UserPage />} />
+						<Route path="/user/:mode" element={<UserPage />} />
 						<Route path="/discover" element={<DiscoverPage />} />
 						<Route path="/search" element={<SearchPage />} />
 						<Route path="/post/:postId" element={<PostPage />} />

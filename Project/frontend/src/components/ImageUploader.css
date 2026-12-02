@@ -1,0 +1,39 @@
+.image-uploader {
+  display: grid;
+  gap: 8px;
+}
+
+.image-uploader-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.image-uploader-drop {
+  width: 100%;
+  min-height: 180px;
+  border: 1.5px dashed #94a3b8;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.image-uploader-drop:disabled { cursor: wait; opacity: .7; }
+
+.image-uploader-drop img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+
+.image-uploader.compact .image-uploader-drop,
+.image-uploader.compact .image-uploader-drop img {
+  height: 112px;
+  min-height: 112px;
+}
+
+.image-uploader small { color: #94a3b8; }
+.image-uploader-error { color: #dc2626; font-size: 13px; margin: 0; }
