@@ -67,6 +67,9 @@ export interface CourseSkillNode {
   parentNodeId?: string
   positionX: number
   positionY: number
+  targetCourseId?: string
+  targetSeriesId?: string
+  targetPostId?: string
 }
 
 export interface CourseSkillTree {
@@ -79,4 +82,37 @@ export interface CourseSkillTree {
 export interface CourseProgressDetail {
   completionPercentage: number
   status: ProgressStatus
+}
+
+export interface Series {
+  id: string
+  title: string
+  slug: string
+  description?: string
+  imageUrl?: string
+}
+
+export interface Test {
+  id: string
+  title: string
+  passingScore?: number
+}
+
+export interface Question {
+  id: string
+  testId: string
+  questionText: string
+}
+
+export interface Option {
+  id: string
+  questionId: string
+  optionText: string
+  isCorrect: boolean
+}
+
+export interface SeriesPost {
+  seriesId: string
+  postId: string
+  stepNumber: number
 }
