@@ -24,6 +24,8 @@ const userStepProgress = require('./routes/user_step_progress');
 const userCourseProgress = require('./routes/user_course_progress');
 const uploads = require('./routes/uploads');
 const search = require('./controllers/search_controller');
+const prisma = require('./lib/prisma');
+const { authenticate, requireAdmin } = require('./middleware/auth');
 
 const app = express();
 
@@ -62,6 +64,26 @@ app.use('/api/cards', cards);
 app.use('/api/user-step-progress', userStepProgress);
 app.use('/api/user-course-progress', userCourseProgress);
 app.use('/api/uploads', uploads);
+
+app.get('/api/dashboard/stats', authenticate, requireAdmin, async (req, res, next) => {
+  try {
+    const [users, posts, courses, skills, tags, series, tests] = await Promise.all([
+      prisma.user.count(),
+      prisma.post.count(),
+      prisma.course.count(),
+      prisma.skill.count(),
+      prisma.tag.count(),
+      prisma.series.count(),
+      prisma.test.count(),
+    ]);
+    res.json({
+      success: true,
+      data: { users, posts, courses, skills, tags, series, tests },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use((req, res) => res.status(404).json({ success: false, message: 'API endpoint not found' }));
 
