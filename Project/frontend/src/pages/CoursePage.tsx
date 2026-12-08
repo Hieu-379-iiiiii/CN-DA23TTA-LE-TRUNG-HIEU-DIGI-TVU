@@ -80,7 +80,18 @@ export default function CoursePage() {
             {selectedCourse.steps?.map(step => (
               <article className="course-lesson" key={step.id}>
                 <span className="lesson-number">{step.stepNumber}</span>
-                <div><strong>{step.title}</strong><p>{step.stepType === 'post' ? 'Bài học' : step.stepType === 'series' ? 'Chuỗi bài học' : 'Bài kiểm tra'} {step.stepNumber}</p></div>
+                <button
+                  type="button"
+                  className="lesson-link"
+                  onClick={() => {
+                    if (step.stepType === 'post' && step.postId) navigate(`/post/${step.postId}`)
+                    else if (step.stepType === 'series' && step.seriesId) navigate(`/series/${step.seriesId}`)
+                    else if (step.stepType === 'test' && step.testId) navigate(`/test/${step.testId}`)
+                  }}
+                >
+                  <strong>{step.title}</strong>
+                  <p>{step.stepType === 'post' ? 'Bài học' : step.stepType === 'series' ? 'Chuỗi bài học' : 'Bài kiểm tra'} {step.stepNumber}</p>
+                </button>
                 <span className="lesson-type">{step.stepType}</span>
               </article>
             ))}
@@ -92,10 +103,20 @@ export default function CoursePage() {
             <div className="panel-heading"><div><h2>{selectedCourse.skillTree.title}</h2><p>{selectedCourse.skillTree.description}</p></div></div>
             <div className="skill-tree-list">
               {selectedCourse.skillTree.nodes.map(node => (
-                <article className="course-skill-tree-node" key={node.id}>
+                <button
+                  type="button"
+                  className="course-skill-tree-node"
+                  key={node.id}
+                  onClick={() => {
+                    if (node.targetPostId) navigate(`/post/${node.targetPostId}`)
+                    else if (node.targetSeriesId) navigate(`/series/${node.targetSeriesId}`)
+                    else if (node.targetCourseId) navigate(`/course/${node.targetCourseId}`)
+                    else navigate(`/skill/${node.skillId}`)
+                  }}
+                >
                   <span>{Math.max(1, node.positionY === 0 ? 1 : Math.round(node.positionY / 180) + 1)}</span>
                   <strong>{node.skillName}</strong>
-                </article>
+                </button>
               ))}
             </div>
           </section>

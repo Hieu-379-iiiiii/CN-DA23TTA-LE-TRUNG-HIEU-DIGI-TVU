@@ -1,7 +1,7 @@
 const express = require('express');
 const prisma = require('../lib/prisma');
 const optionalAuthenticate = require('../middleware/optionalAuth');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -94,7 +94,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-router.post('/', authenticate, async (req, res, next) => {
+router.post('/', authenticate, requireAdmin, async (req, res, next) => {
   try {
     const course = await prisma.course.create({ data: req.body });
     res.status(201).json({ success: true, data: course });
@@ -103,7 +103,7 @@ router.post('/', authenticate, async (req, res, next) => {
   }
 });
 
-router.put('/:id', authenticate, async (req, res, next) => {
+router.put('/:id', authenticate, requireAdmin, async (req, res, next) => {
   try {
     const course = await prisma.course.update({ where: { id: req.params.id }, data: req.body });
     res.json({ success: true, data: course });
@@ -112,7 +112,7 @@ router.put('/:id', authenticate, async (req, res, next) => {
   }
 });
 
-router.patch('/:id', authenticate, async (req, res, next) => {
+router.patch('/:id', authenticate, requireAdmin, async (req, res, next) => {
   try {
     const course = await prisma.course.update({ where: { id: req.params.id }, data: req.body });
     res.json({ success: true, data: course });
@@ -121,7 +121,7 @@ router.patch('/:id', authenticate, async (req, res, next) => {
   }
 });
 
-router.delete('/:id', authenticate, async (req, res, next) => {
+router.delete('/:id', authenticate, requireAdmin, async (req, res, next) => {
   try {
     const course = await prisma.course.delete({ where: { id: req.params.id } });
     res.json({ success: true, data: course });

@@ -200,6 +200,35 @@
     font-size: 12px;
 }
 
+.lesson-link {
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
+}
+
+.lesson-link:hover strong {
+    color: #2563eb;
+}
+
+.course-skill-tree-node {
+    min-width: 150px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.course-skill-tree-node:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+}
+
 @media (max-width: 760px) {
     .course-detail-hero {
         grid-template-columns: 1fr;
