@@ -205,6 +205,11 @@ export default function Header({ avatarUrl }: HeaderProps) {
                     <button type="button" role="menuitem" onClick={() => navigate('/skill')}>
                       <span>Kỹ năng</span><strong>My Skills</strong>
                     </button>
+                    {currentUser.role === 'admin' && (
+                      <button type="button" role="menuitem" onClick={() => navigate('/dashboard')}>
+                        <span>Quản trị hệ thống</span><strong>Admin CMS</strong>
+                      </button>
+                    )}
                     <button type="button" role="menuitem" className="account-menu-danger" onClick={handleSignOut}>
                       <span>Thoát tài khoản</span><strong>Sign out</strong>
                     </button>
