@@ -119,6 +119,85 @@
     color:#15181b;font-size:13px
 }
 
+.login-skill-box,
+.overall-skill-box {
+    width: 100%;
+    min-height: 112px;
+    border: 2px solid #0b0e13;
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.login-skill-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    background: #eff6ff;
+    color: #0f172a;
+    text-align: left;
+    cursor: pointer;
+}
+
+.login-skill-box span,
+.overall-skill-box span {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.login-skill-box strong {
+    font-size: 14px;
+}
+
+.login-skill-box b {
+    color: #2563eb;
+    margin-top: 3px;
+}
+
+.overall-skill-box {
+    background: #0f172a;
+    color: #fff;
+}
+
+.overall-skill-box > div:first-child,
+.overall-level {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.overall-skill-box span {
+    color: #94a3b8;
+}
+
+.overall-skill-box strong {
+    font-size: 20px;
+}
+
+.overall-level {
+    margin-top: 10px;
+}
+
+.overall-level b {
+    color: #fff;
+    font-size: 13px;
+}
+
+.overall-progress {
+    height: 7px;
+    margin-top: 10px;
+    border-radius: 99px;
+    background: #334155;
+    overflow: hidden;
+}
+
+.overall-progress span {
+    height: 100%;
+    display: block;
+    border-radius: 99px;
+    background: #60a5fa;
+}
 
 @media(max-width:900px){
     .competence-grid{
