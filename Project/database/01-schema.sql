@@ -47,7 +47,6 @@ CREATE TABLE posts (
     slug VARCHAR(255) UNIQUE NOT NULL,
     content TEXT NOT NULL,
     image_url TEXT,
-    video_url VARCHAR(255), 
     author_id UUID REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

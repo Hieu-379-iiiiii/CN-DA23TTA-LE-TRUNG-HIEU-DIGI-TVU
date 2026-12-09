@@ -43,8 +43,8 @@ export interface Post {
   slug: string
   content: string
   imageUrl?: string
-  videoUrl?: string
   authorId?: string
+  tags?: Array<{ id: string; name: string; slug: string }>
   createdAt?: string
 }
 

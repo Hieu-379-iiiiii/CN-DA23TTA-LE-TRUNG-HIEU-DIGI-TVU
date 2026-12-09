@@ -8,6 +8,8 @@ import './PostEditorPage.css'
 
 const placeholder = '/images/post_placeholder.jpg'
 
+type TagOption = { id: string; name: string; slug: string }
+
 export default function PostEditorPage() {
   const { postId } = useParams()
   const navigate = useNavigate()
@@ -19,16 +21,20 @@ export default function PostEditorPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [title, setTitle] = useState('')
-  const [slug, setSlug] = useState('')
   const [content, setContent] = useState('')
   const [imageUrl, setImageUrl] = useState(placeholder)
-  const [videoUrl, setVideoUrl] = useState('')
+  const [availableTags, setAvailableTags] = useState<TagOption[]>([])
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const [tagInput, setTagInput] = useState('')
 
   useEffect(() => {
     apiRequest<{ data: User }>('/api/users/me')
       .then(({ data }) => setCurrentUser(data))
       .catch(() => setCurrentUser(null))
       .finally(() => setChecking(false))
+    apiRequest<{ data: TagOption[] }>('/api/tags?limit=100')
+      .then(({ data }) => setAvailableTags(data))
+      .catch(() => setAvailableTags([]))
   }, [])
 
   useEffect(() => {
@@ -36,10 +42,9 @@ export default function PostEditorPage() {
     apiRequest<{ data: Post }>(`/api/posts/${postId}`)
       .then(({ data }) => {
         setTitle(data.title || '')
-        setSlug(data.slug || '')
         setContent(data.content || '')
         setImageUrl(data.imageUrl || placeholder)
-        setVideoUrl(data.videoUrl || '')
+        setSelectedTags((data.tags || []).map(tag => tag.name).slice(0, 10))
       })
       .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : 'Không thể tải bài viết'))
       .finally(() => setLoading(false))
@@ -48,23 +53,19 @@ export default function PostEditorPage() {
   if (checking) return <div className="post-editor-loading">Đang kiểm tra quyền truy cập...</div>
   if (!currentUser || currentUser.role !== 'admin') return <Navigate to="/" replace />
 
-  function updateTitle(value: string) {
-    setTitle(value)
-    if (!slug || isNew) {
-      setSlug(value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/đ/g, 'd')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, ''))
-    }
+  function addTag(name: string) {
+    const cleanName = name.trim()
+    if (!cleanName || selectedTags.length >= 10) return
+    setSelectedTags(current => current.some(tag => tag.toLowerCase() === cleanName.toLowerCase())
+      ? current
+      : [...current, cleanName.slice(0, 50)])
+    setTagInput('')
   }
 
   async function savePost(event: FormEvent) {
     event.preventDefault()
-    if (!title.trim() || !slug.trim() || !content.trim()) {
-      setError('Vui lòng nhập tiêu đề, slug và nội dung.')
+    if (!title.trim() || !content.trim()) {
+      setError('Vui lòng nhập tiêu đề và nội dung.')
       return
     }
 
@@ -78,11 +79,10 @@ export default function PostEditorPage() {
     }
     const payload = {
       title: title.trim(),
-      slug: slug.trim(),
       content,
       imageUrl,
-      videoUrl: videoUrl.trim() || undefined,
       authorId,
+      tagNames: selectedTags,
     }
 
     try {
@@ -99,22 +99,23 @@ export default function PostEditorPage() {
     }
   }
 
+  const query = tagInput.trim().toLowerCase()
+  const recommendations = availableTags
+    .filter(tag => !selectedTags.some(selected => selected.toLowerCase() === tag.name.toLowerCase()))
+    .filter(tag => !query || tag.name.toLowerCase().includes(query))
+    .slice(0, 6)
+
   const tinyMceApiKey = import.meta.env.VITE_TINYMCE_API_KEY || 'no-api-key'
 
   return (
     <div className="post-editor-page">
       <aside className="post-editor-sidebar">
         <button type="button" onClick={() => navigate('/dashboard?entity=posts')} className="post-editor-back">← Quay lại CMS</button>
-        <div className="post-editor-status">
-          <span>Trạng thái</span>
-          <strong>{isNew ? 'Bản nháp mới' : 'Chỉnh sửa bài viết'}</strong>
-        </div>
       </aside>
 
       <main className="post-editor-main">
         <header className="post-editor-header">
           <div><span>NỘI DUNG CMS</span><h1>{isNew ? 'Viết bài mới' : 'Chỉnh sửa bài viết'}</h1></div>
-          <div className="post-editor-avatar">{currentUser.name?.slice(0, 2).toUpperCase() || 'AD'}</div>
         </header>
 
         {loading ? <p className="post-editor-loading">Đang tải bài viết...</p> : (
@@ -122,15 +123,37 @@ export default function PostEditorPage() {
             {error && <p className="post-editor-error">{error}</p>}
 
             <section className="post-editor-section post-editor-basics">
-              <label>Tiêu đề bài viết
-                <input value={title} onChange={event => updateTitle(event.target.value)} placeholder="Nhập tiêu đề" required />
+              <label className="post-editor-title">Tiêu đề bài viết
+                <input value={title} onChange={event => setTitle(event.target.value)} placeholder="Nhập tiêu đề" required />
               </label>
-              <label>Slug
-                <input value={slug} onChange={event => setSlug(event.target.value)} placeholder="duong-dan-bai-viet" required />
-              </label>
-              <label>Video URL <span>(không bắt buộc)</span>
-                <input value={videoUrl} onChange={event => setVideoUrl(event.target.value)} placeholder="https://..." />
-              </label>
+              <div className="post-editor-tags">
+                <label htmlFor="post-tag-input">Thẻ bài viết</label>
+                <div className="post-tag-selected">
+                  {selectedTags.map(tag => (
+                    <button type="button" key={tag} onClick={() => setSelectedTags(current => current.filter(item => item !== tag))}>{tag} ×</button>
+                  ))}
+                </div>
+                <input
+                  id="post-tag-input"
+                  value={tagInput}
+                  onChange={event => setTagInput(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ',') {
+                      event.preventDefault()
+                      addTag(tagInput)
+                    }
+                  }}
+                  placeholder="Nhập hoặc chọn thẻ"
+                />
+                {recommendations.length > 0 && (
+                  <div className="post-tag-recommendations">
+                    {recommendations.map(tag => <button type="button" key={tag.id} onClick={() => addTag(tag.name)}>+ {tag.name}</button>)}
+                  </div>
+                )}
+                {tagInput.trim() && !recommendations.some(tag => tag.name.toLowerCase() === tagInput.trim().toLowerCase()) && (
+                  <button type="button" className="post-tag-create-preview" onClick={() => addTag(tagInput)}>Thêm “{tagInput.trim()}”</button>
+                )}
+              </div>
               <div className="post-editor-cover">
                 <ImageUploader label="Ảnh đại diện bài viết" value={imageUrl} onChange={setImageUrl} />
               </div>

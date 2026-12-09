@@ -61,6 +61,12 @@ p {
   padding: 32px 24px 48px;
 }
 
+.main-content.dashboard-route {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
 .page-heading {
   display: flex;
   justify-content: space-between;

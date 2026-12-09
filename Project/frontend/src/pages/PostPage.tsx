@@ -46,10 +46,6 @@ export default function PostPage() {
           <p key={index}>{paragraph}</p>
         ))}
       </div>
-
-      {post.videoUrl && (
-        <a className="post-video-link" href={post.videoUrl} target="_blank" rel="noreferrer">Xem video liên quan →</a>
-      )}
     </article>
   )
 }

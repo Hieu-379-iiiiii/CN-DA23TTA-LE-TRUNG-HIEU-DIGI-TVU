@@ -18,6 +18,7 @@ import PostEditorPage from './pages/dashboard/PostEditorPage'
 function AppRoutes() {
 	const location = useLocation()
 	const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+	const isDashboardRoute = location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/post/')
 
 	return (
 		<div className="app-shell">
@@ -28,7 +29,7 @@ function AppRoutes() {
 					<Route path="/register" element={<RegisterPage />} />
 				</Routes>
 			) : (
-				<main className="main-content">
+				<main className={`main-content${isDashboardRoute ? ' dashboard-route' : ''}`}>
 					<Routes>
 						<Route path="/" element={<HomePage />} />
 						<Route path="/course" element={<CoursePage />} />

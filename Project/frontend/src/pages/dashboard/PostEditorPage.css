@@ -33,25 +33,6 @@
     cursor:pointer
 }
 
-.post-editor-status {
-    margin-top: auto;
-    padding: 14px 12px;
-    border-radius: 10px;
-    background: #1f2937;
-}
-
-.post-editor-status span {
-    display: block;
-    font-size: 11px;
-    color: #94a3b8;
-}
-
-.post-editor-status strong {
-    display: block;
-    margin-top: 5px;
-    font-size: 13px;
-}
-
 .post-editor-main {
     min-width: 0;
     padding: 28px 32px 48px;
@@ -74,17 +55,6 @@
 .post-editor-header h1 {
     font-size: 28px;
     margin: 4px 0;
-}
-
-.post-editor-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: #0f172a;
-    color: #fff;
-    display: grid;
-    place-items: center;
-    font-weight: 800;
 }
 
 .post-editor-form {
@@ -196,6 +166,58 @@
     cursor: not-allowed;
 }
 
+.post-editor-title,
+.post-editor-tags {
+    min-width: 0;
+}
+
+.post-editor-tags {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.post-editor-tags > label {
+    font-size: 13px;
+    font-weight: 800;
+    color: #334155;
+}
+
+.post-editor-tags input {
+    width: 100%;
+}
+
+.post-tag-selected,
+.post-tag-recommendations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.post-tag-selected button,
+.post-tag-recommendations button,
+.post-tag-create-preview {
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #fff;
+    color: #334155;
+    padding: 7px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.post-tag-selected button {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.post-tag-create-preview {
+    align-self: flex-start;
+    border-style: dashed;
+}
+
 @media (max-width: 900px) {
     .post-editor-page {
         grid-template-columns: 1fr;
@@ -204,10 +226,6 @@
     .post-editor-sidebar {
         position: static;
         height: auto;
-    }
-
-    .post-editor-status {
-        display: none;
     }
 
     .post-editor-main {

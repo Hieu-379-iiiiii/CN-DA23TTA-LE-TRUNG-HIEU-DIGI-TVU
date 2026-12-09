@@ -16,9 +16,9 @@ type Field = {
 
 const entities: Record<EntityKey, { label: string; endpoint: string; fields: Field[] }> = {
   posts: { label: 'Bài viết', endpoint: '/api/posts', fields: [
-    { key: 'title', label: 'Tiêu đề', required: true }, { key: 'slug', label: 'Slug', required: true },
+    { key: 'title', label: 'Tiêu đề', required: true },
     { key: 'content', label: 'Nội dung', type: 'textarea', required: true },
-    { key: 'imageUrl', label: 'Ảnh', required: true }, { key: 'videoUrl', label: 'Video URL' }, { key: 'authorId', label: 'Author ID' },
+    { key: 'imageUrl', label: 'Ảnh', required: true }, { key: 'authorId', label: 'Author ID' },
   ] },
   courses: { label: 'Khóa học', endpoint: '/api/courses', fields: [
     { key: 'title', label: 'Tiêu đề', required: true }, { key: 'slug', label: 'Slug', required: true },
@@ -158,7 +158,6 @@ export default function DashboardPage() {
       <main className="dashboard-main">
         <header className="dashboard-header">
           <div><span>QUẢN TRỊ NỘI DUNG</span><h1>Tổng quan</h1></div>
-          <div className="dashboard-avatar">{currentUser.name?.slice(0, 2).toUpperCase() || 'AD'}</div>
         </header>
 
         <section className="dashboard-stats">
