@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
-import { apiRequest } from '../api'
-import type { User } from '../types/database'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { apiRequest } from '../../api'
+import type { User } from '../../types/database'
 import './DashboardPage.css'
 
 type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users'
@@ -52,6 +52,7 @@ const placeholder = '/images/post_placeholder.jpg'
 
 export default function DashboardPage() {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const initial = (params.get('entity') as EntityKey) || 'posts'
   const [active, setActive] = useState<EntityKey>(entities[initial] ? initial : 'posts')
   const [currentUser, setCurrentUser] = useState<User | null>(null)
@@ -102,7 +103,9 @@ export default function DashboardPage() {
 
   const config = entities[active]
 
-  async function saveRecord(event: React.SubmitEvent<HTMLFormElement>) {
+  async function saveRecord(
+    event: Parameters<NonNullable<React.ComponentProps<'form'>['onSubmit']>>[0]
+  ) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const data: Record<string, unknown> = {}
@@ -110,7 +113,7 @@ export default function DashboardPage() {
       const value = String(form.get(field.key) || '').trim()
       if (value !== '') data[field.key] = field.type === 'number' ? Number(value) : value
     })
-    if ((active === 'posts' || active === 'courses') && !data.imageUrl) data.imageUrl = placeholder
+    if (active === 'courses' && !data.imageUrl) data.imageUrl = placeholder
 
     try {
       if (editing?.id) {
@@ -139,7 +142,6 @@ export default function DashboardPage() {
   return (
     <div className="dashboard-page">
       <aside className="dashboard-sidebar">
-        <div className="dashboard-brand"><span>D</span><strong>Admin CMS</strong></div>
         <nav aria-label="CMS menu">
           <button className={!params.get('entity') || active === 'posts' ? 'active' : ''} onClick={() => selectEntity('posts')}>Bài viết</button>
           <button className={active === 'courses' ? 'active' : ''} onClick={() => selectEntity('courses')}>Khóa học</button>
@@ -168,7 +170,7 @@ export default function DashboardPage() {
         <section className="cms-panel">
           <div className="cms-panel-heading">
             <div><span>Dữ liệu</span><h2>{config.label}</h2></div>
-            {active !== 'users' && <button type="button" className="cms-add" onClick={() => { setEditing({}); setCreating(true) }}>+ Thêm mới</button>}
+            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
           </div>
 
           {error && <p className="cms-error">{error}</p>}
@@ -180,7 +182,7 @@ export default function DashboardPage() {
                   {rows.map(row => (
                     <tr key={String(row.id)}>
                       {config.fields.slice(0, 4).map(field => <td key={field.key}>{String(row[field.key] ?? '—')}</td>)}
-                      <td><div className="cms-actions"><button onClick={() => { setEditing(row); setCreating(false) }}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
+                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
                     </tr>
                   ))}
                   {!rows.length && <tr><td colSpan={5} className="cms-empty">Chưa có dữ liệu</td></tr>}
@@ -190,16 +192,16 @@ export default function DashboardPage() {
           )}
         </section>
 
-        {(creating || editing) && (
+        {active !== 'posts' && (creating || editing) && (
           <div className="cms-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null) }}>
             <form className="cms-modal" onSubmit={saveRecord}>
               <div className="cms-modal-heading"><div><span>{editing?.id ? 'Chỉnh sửa' : 'Tạo mới'}</span><h2>{config.label}</h2></div><button type="button" onClick={() => { setEditing(null); setCreating(false) }}>×</button></div>
               <div className="cms-form-grid">
                 {config.fields.map(field => (
                   <label key={field.key} className={field.type === 'textarea' ? 'full' : ''}>{field.label}
-                    {field.type === 'textarea' ? <textarea name={field.key} defaultValue={String(editing?.[field.key] ?? (active === 'posts' || active === 'courses' ? (field.key === 'imageUrl' ? placeholder : '') : ''))} required={field.required} rows={5} /> :
+                    {field.type === 'textarea' ? <textarea name={field.key} defaultValue={String(editing?.[field.key] ?? (active === 'courses' ? (field.key === 'imageUrl' ? placeholder : '') : ''))} required={field.required} rows={5} /> :
                     field.type === 'select' ? <select name={field.key} defaultValue={String(editing?.[field.key] ?? 'user')} required={field.required}>{field.options?.map(option => <option key={option} value={option}>{option}</option>)}</select> :
-                    <input name={field.key} type={field.type || 'text'} defaultValue={String(editing?.[field.key] ?? (active === 'posts' || active === 'courses' ? (field.key === 'imageUrl' ? placeholder : '') : ''))} required={field.required} />}
+                    <input name={field.key} type={field.type || 'text'} defaultValue={String(editing?.[field.key] ?? (active === 'courses' ? (field.key === 'imageUrl' ? placeholder : '') : ''))} required={field.required} />}
                   </label>
                 ))}
               </div>
