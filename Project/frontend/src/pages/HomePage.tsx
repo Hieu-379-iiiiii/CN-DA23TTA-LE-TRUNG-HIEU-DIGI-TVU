@@ -2,6 +2,7 @@ import Pentagon from '../components/Pentagon'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
+import { postTextPreview } from '../html'
 import type { Course, Post } from '../types/database'
 import './HomePage.css'
 
@@ -75,7 +76,7 @@ export default function HomePage() {
                 <div className="home-post-body">
                   <span>Bài viết</span>
                   <h3>{post.title}</h3>
-                  <p>{post.content}</p>
+                  <div className="post-excerpt" dangerouslySetInnerHTML={{ __html: postTextPreview(post.content) }} />
                   <button type="button" onClick={() => navigate(`/post/${post.id}`)}>Đọc bài →</button>
                 </div>
               </article>

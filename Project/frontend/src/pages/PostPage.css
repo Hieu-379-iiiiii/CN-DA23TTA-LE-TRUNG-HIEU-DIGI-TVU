@@ -67,3 +67,54 @@
     font-weight: 800;
     cursor: pointer;
 }
+
+.post-content-html {
+    min-width: 0;
+}
+
+.post-content-html h1,
+.post-content-html h2,
+.post-content-html h3,
+.post-content-html h4,
+.post-content-html h5,
+.post-content-html h6 {
+    color: #0f172a;
+    line-height: 1.25;
+    margin: 1.25em 0 0.5em;
+}
+
+.post-content-html p {
+    margin: 0 0 1em;
+}
+
+.post-content-html img {
+    max-width: 100%;
+    height: auto;
+}
+
+.post-content-html a {
+    color: #2563eb;
+}
+
+.post-content-html ul,
+.post-content-html ol {
+    padding-left: 1.5em;
+}
+
+.post-content-html blockquote {
+    margin: 1em 0;
+    padding: 10px 16px;
+    border-left: 4px solid #94a3b8;
+    background: #f8fafc;
+}
+
+.post-content-html table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.post-content-html th,
+.post-content-html td {
+    border: 1px solid #cbd5e1;
+    padding: 8px;
+}

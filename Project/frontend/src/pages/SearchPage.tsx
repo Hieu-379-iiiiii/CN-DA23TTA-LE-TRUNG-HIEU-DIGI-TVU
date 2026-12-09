@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
+import { postTextPreview } from '../html'
 import type { Course, Post, Skill } from '../types/database'
 import './SearchPage.css'
 
@@ -142,7 +143,7 @@ export default function SearchPage() {
               {posts.map(post => (
                 <article className="post-result" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.id}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.id}`) }}>
                   {post.imageUrl && <img src={post.imageUrl} alt="" />}
-                  <div><span className="result-kind">BÀI VIẾT</span><h3>{post.title}</h3><p>{post.content}</p><b>{post.slug}</b></div>
+                  <div><span className="result-kind">BÀI VIẾT</span><h3>{post.title}</h3><p>{postTextPreview(post.content)}</p><b>{post.slug}</b></div>
                 </article>
               ))}
             </div>

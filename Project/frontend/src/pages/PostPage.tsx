@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from '../api'
 import type { Post } from '../types/database'
+import { sanitizePostHtml } from '../html'
 import './PostPage.css'
 
 export default function PostPage() {
@@ -42,9 +43,10 @@ export default function PostPage() {
       </header>
 
       <div className="post-content">
-        {post.content.split(/\n{2,}/).map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
+        <div
+          className="post-content-html"
+          dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.content) }}
+        />
       </div>
     </article>
   )
