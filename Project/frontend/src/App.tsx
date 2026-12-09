@@ -10,14 +10,14 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import userPlaceholder from './assets/user_placeholder.jpeg'
 import PostPage from './pages/PostPage'
-import DashboardPage from './pages/DashboardPage'
+import DashboardPage from './pages/dashboard/DashboardPage'
 import SeriesPage from './pages/SeriesPage'
 import TestPage from './pages/TestPage'
+import PostEditorPage from './pages/dashboard/PostEditorPage'
 
 function AppRoutes() {
 	const location = useLocation()
 	const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
-	const isDashboardPage = location.pathname === '/dashboard'
 
 	return (
 		<div className="app-shell">
@@ -26,10 +26,6 @@ function AppRoutes() {
 				<Routes>
 					<Route path="/login" element={<LoginPage />} />
 					<Route path="/register" element={<RegisterPage />} />
-				</Routes>
-			) : isDashboardPage ? (
-				<Routes>
-					<Route path="/dashboard" element={<DashboardPage />} />
 				</Routes>
 			) : (
 				<main className="main-content">
@@ -46,6 +42,9 @@ function AppRoutes() {
 						<Route path="/post/:postId" element={<PostPage />} />
 						<Route path="/series/:seriesId" element={<SeriesPage />} />
 						<Route path="/test/:testId" element={<TestPage />} />
+						<Route path="/dashboard" element={<DashboardPage />} />
+						<Route path="/dashboard/post/new" element={<PostEditorPage />} />
+						<Route path="/dashboard/post/:postId/edit" element={<PostEditorPage />} />
 						<Route path="*" element={<Navigate to="/" replace />} />
 					</Routes>
 				</main>
