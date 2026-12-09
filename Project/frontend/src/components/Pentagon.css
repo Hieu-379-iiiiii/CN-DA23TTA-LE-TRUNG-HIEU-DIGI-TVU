@@ -13,7 +13,7 @@
     min-height:430px;
     border:1px solid #e2e8f0;
     border-radius:14px;
-    background:#f8fafc;
+    background:#ffffff;
     display:grid;
     place-items:center
 }
@@ -156,8 +156,8 @@
 }
 
 .overall-skill-box {
-    background: #0f172a;
-    color: #fff;
+    background: #ffffff;
+    color: #000000;
 }
 
 .overall-skill-box > div:first-child,
@@ -168,7 +168,7 @@
 }
 
 .overall-skill-box span {
-    color: #94a3b8;
+    color: #64748b;
 }
 
 .overall-skill-box strong {
@@ -180,7 +180,7 @@
 }
 
 .overall-level b {
-    color: #fff;
+    color: #000000;
     font-size: 13px;
 }
 
@@ -197,6 +197,58 @@
     display: block;
     border-radius: 99px;
     background: #60a5fa;
+}
+
+.skill-and-score-list {
+    width: 100%;
+    border: 2px solid #0b0e13;
+    border-radius: 14px;
+    background: #ffffff;
+    padding: 12px 16px;
+}
+
+.skill-list-heading,
+.skill-and-score-item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+}
+
+.skill-list-heading {
+    padding: 2px 0 10px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.skill-and-score-item {
+    min-height: 52px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.skill-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 10px;
+    border-left: 4px solid;
+}
+
+.skill-name strong {
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.skill-name span {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.skill-score {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 800;
 }
 
 @media(max-width:900px){
