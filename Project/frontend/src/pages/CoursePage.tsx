@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import CourseCard from '../components/CourseCard'
 import { apiRequest } from '../api'
-import type { Course, Post, Series } from '../types/database'
+import type { Course } from '../types/database'
 import './CoursePage.css'
 
 interface CourseProgress {
@@ -19,28 +19,13 @@ export default function CoursePage() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<'all' | 'in_progress' | 'completed'>('all')
-  const [postSlugs, setPostSlugs] = useState<Record<string, string>>({})
-  const [seriesSlugs, setSeriesSlugs] = useState<Record<string, string>>({})
-  const [courseSlugs, setCourseSlugs] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (courseId) {
-      Promise.all([
-        apiRequest<{ data: Course }>(`/api/courses/${courseId}`),
-        apiRequest<{ data: Post[] }>('/api/posts?limit=100'),
-        apiRequest<{ data: Series[] }>('/api/series?limit=100'),
-        apiRequest<{ data: Course[] }>('/api/courses?limit=100'),
-      ]).then(([courseResponse, postResponse, seriesResponse, courseResponseList]) => {
+      apiRequest<{ data: Course }>(`/api/courses/${courseId}`)
+        .then(courseResponse => {
           setSelectedCourse(courseResponse.data)
-          setPostSlugs(Object.fromEntries(postResponse.data.map(post => [post.id, post.slug])))
-          setSeriesSlugs(Object.fromEntries(seriesResponse.data.map(series => [series.id, series.slug])))
-          setCourseSlugs(Object.fromEntries(courseResponseList.data.map(course => [course.id, course.slug])))
-
-          setProgress(courseResponse.data.progress ? [{
-            courseId: courseResponse.data.id,
-            completionPercentage: courseResponse.data.progress.completionPercentage,
-            status: courseResponse.data.progress.status,
-          }] : [])
+          setProgress(courseResponse.data.progress ? [{ courseId: courseResponse.data.id, completionPercentage: courseResponse.data.progress.completionPercentage, status: courseResponse.data.progress.status }] : [])
         })
         .catch(err => setError(err instanceof Error ? err.message : 'Không thể tải khóa học'))
       return
@@ -83,53 +68,14 @@ export default function CoursePage() {
         </section>
 
         <section className="course-lessons-panel panel">
-          <div className="panel-heading"><div><h2>Nội dung khóa học</h2><p>{selectedCourse.steps?.length || 0} bước học</p></div></div>
+          <div className="panel-heading"><div><h2>Nội dung khóa học</h2><p>{selectedCourse.completedItemCount || 0}/{selectedCourse.totalItemCount || 0} bài đã hoàn thành</p></div></div>
           <div className="course-lessons">
-            {!selectedCourse.steps?.length && <p className="course-empty">Khóa học chưa có bài học.</p>}
-            {selectedCourse.steps?.map(step => (
-              <article className="course-lesson" key={step.id}>
-                <span className="lesson-number">{step.stepNumber}</span>
-                <button
-                  type="button"
-                  className="lesson-link"
-                  onClick={() => {
-                    if (step.stepType === 'post' && step.postId) navigate(`/post/${postSlugs[step.postId] || step.postId}`)
-                    else if (step.stepType === 'series' && step.seriesId) navigate(`/series/${seriesSlugs[step.seriesId] || step.seriesId}`)
-                    else if (step.stepType === 'test' && step.testId) navigate(`/test/${step.testId}`)
-                  }}
-                >
-                  <strong>{step.title}</strong>
-                  <p>{step.stepType === 'post' ? 'Bài học' : step.stepType === 'series' ? 'Chuỗi bài học' : 'Bài kiểm tra'} {step.stepNumber}</p>
-                </button>
-                <span className="lesson-type">{step.stepType}</span>
-              </article>
-            ))}
+            {!selectedCourse.sections?.length && <p className="course-empty">Khóa học chưa có bài học.</p>}
+            {selectedCourse.sections?.map(section => <div key={section.id} className="course-section"><h3>{section.title}</h3>{section.description&&<p>{section.description}</p>}{section.items.map(step=><article className={`course-lesson ${step.completed?'completed':''} ${step.unlocked===false?'locked':''}`} key={step.id}><span className="lesson-number">{step.stepNumber+1}</span><button type="button" className="lesson-link" disabled={step.unlocked===false} onClick={()=>{if(step.stepType==='post'&&step.postId)navigate(`/post/${step.postId}`);else if(step.stepType==='series'&&step.seriesId)navigate(`/series/${step.seriesId}`);else if(step.stepType==='test'&&step.testId)navigate(`/test/${step.testId}?courseId=${selectedCourse.id}`)}}><strong>{step.title}</strong><p>{step.stepType==='post'?'Bài viết':step.stepType==='series'?'Chuỗi bài':'Bài kiểm tra'} · {step.completed?'Đã hoàn thành':step.unlocked===false?'Bị khóa':'Có thể truy cập'}</p></button><span className="lesson-type">{step.completed?'✓':step.unlocked===false?'🔒':step.stepType}</span></article>)}</div>)}
           </div>
         </section>
 
-        {selectedCourse.skillTree && (
-          <section className="course-skill-tree panel">
-            <div className="panel-heading"><div><h2>{selectedCourse.skillTree.title}</h2><p>{selectedCourse.skillTree.description}</p></div></div>
-            <div className="skill-tree-list">
-              {selectedCourse.skillTree.nodes.map(node => (
-                <button
-                  type="button"
-                  className="course-skill-tree-node"
-                  key={node.id}
-                  onClick={() => {
-                    if (node.targetPostId) navigate(`/post/${postSlugs[node.targetPostId] || node.targetPostId}`)
-                    else if (node.targetSeriesId) navigate(`/series/${seriesSlugs[node.targetSeriesId] || node.targetSeriesId}`)
-                    else if (node.targetCourseId) navigate(`/course/${courseSlugs[node.targetCourseId] || node.targetCourseId}`)
-                    else navigate(`/skill/${node.skillId}`)
-                  }}
-                >
-                  <span>{Math.max(1, node.positionY === 0 ? 1 : Math.round(node.positionY / 180) + 1)}</span>
-                  <strong>{node.skillName}</strong>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+        <section className="panel course-grades-panel"><div className="panel-heading"><div><h2>Điểm khóa học</h2><p>Điểm được lấy từ bài nộp gần nhất</p></div></div>{selectedCourse.grades?.length?<div className="course-grades">{selectedCourse.grades.map(grade=><article key={grade.testId}><strong>{grade.title}</strong><span>{grade.completed?`${grade.score ?? 0} / ${grade.maxPossibleScore} điểm`:'Chưa hoàn thành'}</span></article>)}</div>:<p>Khóa học chưa có bài kiểm tra.</p>}</section>
       </div>
     )
   }

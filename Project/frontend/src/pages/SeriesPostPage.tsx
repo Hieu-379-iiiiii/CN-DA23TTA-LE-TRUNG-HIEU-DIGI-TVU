@@ -80,7 +80,6 @@ export default function SeriesPostPage() {
         {post.imageUrl && <img className="post-cover" src={post.imageUrl} alt={post.title} />}
 
         <header className="post-detail-header">
-          <span className="eyebrow">Trong chuỗi bài học</span>
           <h1>{post.title}</h1>
           {post.createdAt && <time>{new Date(post.createdAt).toLocaleDateString('vi-VN')}</time>}
         </header>
@@ -108,7 +107,7 @@ export default function SeriesPostPage() {
       {menuOpen && <button type="button" className="series-menu-backdrop" aria-label="Đóng danh sách" onClick={() => setMenuOpen(false)} />}
       <aside className={`series-side-menu${menuOpen ? ' open' : ''}`} aria-label="Danh sách bài trong chuỗi">
         <header>
-          <div><span className="eyebrow">Chuỗi bài học</span><button type="button" onClick={() => navigate(`/series/${series.slug}`)}>{series.title}</button></div>
+          <div><button type="button" onClick={() => navigate(`/series/${series.slug}`)}>{series.title}</button></div>
           <button type="button" className="series-menu-close" onClick={() => setMenuOpen(false)} aria-label="Đóng danh sách">×</button>
         </header>
         <nav>

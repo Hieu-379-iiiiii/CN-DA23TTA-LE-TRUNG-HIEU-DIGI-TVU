@@ -2,34 +2,32 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from '../../api'
 import RichTextEditor from '../../components/RichTextEditor'
-import type { Course, User } from '../../types/database'
+import type { User } from '../../types/database'
 import './TestEditorPage.css'
 
 type OptionDraft = { id?: string; optionText: string; isCorrect: boolean }
 type QuestionDraft = { id?: string; questionText: string; questionType: 'single_choice' | 'multiple_choice'; points: number; options: OptionDraft[] }
-type TestDraft = { title: string; description: string; courseId: string; passingScore: number; randomizeQuestions: boolean; retakePolicy: 'unlimited' | 'cooldown' | 'one_attempt'; cooldownMinutes: number; questions: QuestionDraft[] }
+type TestDraft = { title: string; description: string; passingScore: number; randomizeQuestions: boolean; retakePolicy: 'unlimited' | 'cooldown' | 'one_attempt'; cooldownMinutes: number; questions: QuestionDraft[] }
 
 export default function TestEditorPage() {
   const { testId } = useParams()
   const navigate = useNavigate()
   const isNew = !testId || testId === 'new'
   const [currentUser, setCurrentUser] = useState<User | null>(null)
-  const [courses, setCourses] = useState<Course[]>([])
   const [checking, setChecking] = useState(true)
   const [loading, setLoading] = useState(!isNew)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [draft, setDraft] = useState<TestDraft>({ title: '', description: '', courseId: '', passingScore: 70, randomizeQuestions: false, retakePolicy: 'unlimited', cooldownMinutes: 0, questions: [] })
+  const [draft, setDraft] = useState<TestDraft>({ title: '', description: '', passingScore: 70, randomizeQuestions: false, retakePolicy: 'unlimited', cooldownMinutes: 0, questions: [] })
 
   useEffect(() => {
     apiRequest<{ data: User }>('/api/users/me').then(({ data }) => setCurrentUser(data)).catch(() => setCurrentUser(null)).finally(() => setChecking(false))
-    apiRequest<{ data: Course[] }>('/api/courses?limit=100').then(({ data }) => setCourses(data)).catch(() => setCourses([]))
   }, [])
 
   useEffect(() => {
     if (isNew) return
     apiRequest<{ data: TestDraft }>(`/api/tests/${testId}`).then(({ data }) => setDraft({
-      title: data.title || '', description: data.description || '', courseId: data.courseId || '', passingScore: data.passingScore || 70,
+      title: data.title || '', description: data.description || '', passingScore: data.passingScore || 70,
       randomizeQuestions: Boolean(data.randomizeQuestions), retakePolicy: data.retakePolicy || 'unlimited', cooldownMinutes: data.cooldownMinutes || 0,
       questions: (data.questions || []).map(question => ({ ...question, questionText: question.questionText || '', points: question.points || 1, options: question.options || [] })),
     })).catch(loadError => setError(loadError instanceof Error ? loadError.message : 'Không thể tải bài kiểm tra')).finally(() => setLoading(false))
@@ -62,7 +60,7 @@ export default function TestEditorPage() {
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (!draft.title.trim() || !draft.courseId) { setError('Vui lòng nhập tiêu đề và chọn khóa học.'); return }
+    if (!draft.title.trim()) { setError('Vui lòng nhập tiêu đề.'); return }
     if (!draft.questions.length) { setError('Hãy thêm ít nhất một câu hỏi.'); return }
     setSaving(true); setError('')
     try {
@@ -87,7 +85,6 @@ export default function TestEditorPage() {
         {error && <p className="test-editor-error">{error}</p>}
         <section className="test-editor-section test-editor-basics">
           <label>Tiêu đề<input value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} required /></label>
-          <label>Khóa học<select value={draft.courseId} onChange={event => setDraft({ ...draft, courseId: event.target.value })} required><option value="">Chọn khóa học</option>{courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
           <label>Điểm đạt (%)<input type="number" min="0" max="100" value={draft.passingScore} onChange={event => setDraft({ ...draft, passingScore: Number(event.target.value) })} /></label>
           <div className="test-editor-description"><RichTextEditor label="Mô tả bài kiểm tra" value={draft.description} onChange={description => setDraft({ ...draft, description })} placeholder="Mô tả mục tiêu, hướng dẫn làm bài..." /></div>
         </section>

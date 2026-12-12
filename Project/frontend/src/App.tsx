@@ -17,11 +17,12 @@ import TestPage from './pages/TestPage'
 import PostEditorPage from './pages/dashboard/PostEditorPage'
 import SeriesEditorPage from './pages/dashboard/SeriesEditorPage'
 import TestEditorPage from './pages/dashboard/TestEditorPage'
+import CourseEditorPage from './pages/dashboard/CourseEditorPage'
 
 function AppRoutes() {
 	const location = useLocation()
 	const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
-	const isDashboardRoute = location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/post/') || location.pathname.startsWith('/dashboard/series/') || location.pathname.startsWith('/dashboard/test/')
+	const isDashboardRoute = location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/post/') || location.pathname.startsWith('/dashboard/series/') || location.pathname.startsWith('/dashboard/test/') || location.pathname.startsWith('/dashboard/course/')
 
 	return (
 		<div className="app-shell">
@@ -53,6 +54,8 @@ function AppRoutes() {
 						<Route path="/dashboard/series/:seriesId/edit" element={<SeriesEditorPage />} />
 						<Route path="/dashboard/test/new" element={<TestEditorPage />} />
 						<Route path="/dashboard/test/:testId/edit" element={<TestEditorPage />} />
+						<Route path="/dashboard/course/new" element={<CourseEditorPage />} />
+						<Route path="/dashboard/course/:courseId/edit" element={<CourseEditorPage />} />
 						<Route path="/series/post/:postId" element={<SeriesPostPage />} />
 						<Route path="/series/:seriesId/post/:postId" element={<SeriesPostPage />} />
 						<Route path="*" element={<Navigate to="/" replace />} />

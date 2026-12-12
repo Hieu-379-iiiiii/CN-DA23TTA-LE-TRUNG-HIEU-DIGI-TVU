@@ -156,6 +156,7 @@
 .series-side-menu {
     position: fixed;
     z-index: 40;
+    background: #fff;
     right: 0;
     top: 0;
     width: min(340px, 88vw);
@@ -164,7 +165,6 @@
     border: 0;
     border-left: 1px solid #e2e8f0;
     border-radius: 0;
-    box-shadow: -12px 0 40px rgba(15, 23, 42, .12);
     transform: translateX(105%);
     transition: transform .2s ease;
 }
