@@ -30,6 +30,21 @@ enum StepType {
   @@map("step_type_enum")
 }
 
+enum TestRetakePolicy {
+  unlimited
+  cooldown
+  one_attempt
+
+  @@map("test_retake_policy_enum")
+}
+
+enum TestAttemptStatus {
+  in_progress
+  submitted
+
+  @@map("test_attempt_status_enum")
+}
+
 model User {
   id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email                 String              @unique @db.VarChar(255)
@@ -50,6 +65,7 @@ model User {
   courses               Course[]
   stepProgress          UserStepProgress[]
   courseProgress        UserCourseProgress[]
+  testAttempts          TestAttempt[]
 
   @@map("users")
 }
@@ -131,23 +147,35 @@ model SeriesPost {
 }
 
 model Test {
-  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title       String       @db.VarChar(255)
-  passingScore Int?        @default(70) @map("passing_score")
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  questions   Question[]
-  steps       CourseStep[]
-  cards       Card[]
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courseId            String?           @map("course_id") @db.Uuid
+  title               String            @db.VarChar(255)
+  description         String?
+  passingScore        Int?              @default(70) @map("passing_score")
+  randomizeQuestions  Boolean           @default(false) @map("randomize_questions")
+  retakePolicy        TestRetakePolicy  @default(unlimited) @map("retake_policy")
+  cooldownMinutes     Int               @default(0) @map("cooldown_minutes")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  course              Course?           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions           Question[]
+  attempts            TestAttempt[]
+  steps               CourseStep[]
+  cards               Card[]
 
   @@map("tests")
 }
 
 model Question {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  testId       String   @map("test_id") @db.Uuid
-  questionText String   @map("question_text")
-  test         Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  testId       String            @map("test_id") @db.Uuid
+  questionText String            @map("question_text")
+  questionType String            @default("single_choice") @map("question_type") @db.VarChar(20)
+  position     Int               @default(0)
+  points       Int               @default(1)
+  test         Test              @relation(fields: [testId], references: [id], onDelete: Cascade)
   options      Option[]
+  answers      TestAttemptAnswer[]
 
   @@map("questions")
 }
@@ -157,9 +185,43 @@ model Option {
   questionId String   @map("question_id") @db.Uuid
   optionText String   @map("option_text")
   isCorrect  Boolean  @default(false) @map("is_correct")
+  position   Int      @default(0)
   question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@map("options")
+}
+
+model TestAttempt {
+  id                   String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String              @map("user_id") @db.Uuid
+  testId               String              @map("test_id") @db.Uuid
+  attemptNumber        Int                 @map("attempt_number")
+  startedAt            DateTime            @default(now()) @map("started_at") @db.Timestamptz(6)
+  submittedAt          DateTime?           @map("submitted_at") @db.Timestamptz(6)
+  finalScore           Decimal?            @map("final_score") @db.Decimal(10, 2)
+  totalPossibleScore   Decimal             @default(0) @map("total_possible_score") @db.Decimal(10, 2)
+  status               TestAttemptStatus   @default(in_progress)
+  randomizedQuestionIds Json               @default("[]") @map("randomized_question_ids") @db.JsonB
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test                 Test                @relation(fields: [testId], references: [id], onDelete: Cascade)
+  answers              TestAttemptAnswer[]
+
+  @@unique([userId, testId, attemptNumber])
+  @@map("test_attempts")
+}
+
+model TestAttemptAnswer {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attemptId  String      @map("attempt_id") @db.Uuid
+  questionId String      @map("question_id") @db.Uuid
+  optionIds  Json        @default("[]") @map("option_ids") @db.JsonB
+  flagged    Boolean     @default(false)
+  updatedAt  DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  attempt    TestAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question   Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@map("test_attempt_answers")
 }
 
 model Course {
@@ -174,6 +236,7 @@ model Course {
   steps       CourseStep[]
   progress    UserCourseProgress[]
   skillTargets SkillTreeNode[]      @relation("CourseSkillTarget")
+  tests        Test[]
 
   @@map("courses")
 }

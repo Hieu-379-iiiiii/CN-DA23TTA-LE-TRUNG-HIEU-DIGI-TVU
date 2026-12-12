@@ -94,8 +94,14 @@ export interface Series {
 
 export interface Test {
   id: string
+  courseId?: string
   title: string
+  description?: string
   passingScore?: number
+  randomizeQuestions?: boolean
+  retakePolicy?: 'unlimited' | 'cooldown' | 'one_attempt'
+  cooldownMinutes?: number
+  questions?: Question[]
 }
 
 export interface Question {
