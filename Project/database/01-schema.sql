@@ -25,7 +25,7 @@ CREATE TABLE users (
     score_content_creation INT NOT NULL DEFAULT 0,
     score_safety INT NOT NULL DEFAULT 0,
     score_problem_solving INT NOT NULL DEFAULT 0,
-    
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -94,8 +94,6 @@ CREATE TABLE series_posts (
     PRIMARY KEY (series_id, post_id),
     UNIQUE (series_id, step_number)
 );
-
-
 
 CREATE TABLE course_sections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -233,7 +231,6 @@ CREATE INDEX idx_series_posts_series ON series_posts(series_id);
 CREATE INDEX idx_skill_tree_nodes_tree ON skill_tree_nodes(skill_tree_id);
 CREATE INDEX idx_user_step_progress_user ON user_step_progress(user_id);
 CREATE INDEX idx_user_course_progress_user ON user_course_progress(user_id);
--- CREATE INDEX idx_tests_course ON tests(course_id);
 CREATE INDEX idx_questions_test_position ON questions(test_id, position);
 CREATE INDEX idx_options_question_position ON options(question_id, position);
 CREATE INDEX idx_test_attempts_user_test ON test_attempts(user_id, test_id);

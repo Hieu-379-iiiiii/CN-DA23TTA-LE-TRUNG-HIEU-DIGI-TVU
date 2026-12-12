@@ -35,6 +35,12 @@ export interface Course {
   steps?: CourseStepDetail[]
   skillTree?: CourseSkillTree | null
   progress?: CourseProgressDetail | null
+  courseStatus?: 'draft' | 'published'
+  accessMode?: 'sequential' | 'free'
+  sections?: CourseSectionDetail[]
+  completedItemCount?: number
+  totalItemCount?: number
+  grades?: CourseGrade[]
 }
 
 export interface Post {
@@ -46,6 +52,14 @@ export interface Post {
   authorId?: string
   tags?: Array<{ id: string; name: string; slug: string }>
   createdAt?: string
+  courseContext?: {
+    courseId: string
+    courseTitle: string
+    sectionId?: string
+    stepId: string
+    previousItem?: { stepType: 'post'|'series'|'test'; postId?:string; seriesId?:string; testId?:string } | null
+    nextItem?: { stepType: 'post'|'series'|'test'; postId?:string; seriesId?:string; testId?:string } | null
+  }
 }
 
 export interface CourseStepDetail {
@@ -57,6 +71,8 @@ export interface CourseStepDetail {
   seriesId?: string
   testId?: string
   title: string
+  unlocked?: boolean
+  completed?: boolean
 }
 
 export interface CourseSkillNode {
@@ -121,4 +137,20 @@ export interface SeriesPost {
   seriesId: string
   postId: string
   stepNumber: number
+}
+
+export interface CourseSectionDetail {
+  id: string
+  title: string
+  description?: string
+  position: number
+  items: CourseStepDetail[]
+}
+
+export interface CourseGrade {
+  testId: string
+  title: string
+  completed: boolean
+  score: number | null
+  maxPossibleScore: number
 }
