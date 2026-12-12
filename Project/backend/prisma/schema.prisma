@@ -45,6 +45,28 @@ enum TestAttemptStatus {
   @@map("test_attempt_status_enum")
 }
 
+enum CourseStatus {
+  draft
+  published
+
+  @@map("course_status_enum")
+}
+
+enum CourseAccessMode {
+  sequential
+  free
+
+  @@map("course_access_mode_enum")
+}
+
+enum PostVisibility {
+  standalone
+  series
+  course
+
+  @@map("post_visibility_enum")
+}
+
 model User {
   id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email                 String              @unique @db.VarChar(255)
@@ -93,19 +115,22 @@ model Tag {
 }
 
 model Post {
-  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title     String          @db.VarChar(255)
-  slug      String          @unique @db.VarChar(255)
-  content   String
-  imageUrl  String?         @map("image_url")
-  authorId  String?         @map("author_id") @db.Uuid
-  author    User?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  tags      PostTag[]
-  series    SeriesPost[]
-  steps     CourseStep[]
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title      String         @db.VarChar(255)
+  slug       String         @unique @db.VarChar(255)
+  content    String
+  imageUrl   String?        @map("image_url")
+  authorId   String?        @map("author_id") @db.Uuid
+  author     User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  visibility PostVisibility @default(standalone)
+  courseId   String?        @map("course_id") @db.Uuid
+  course     Course?        @relation("CoursePosts", fields: [courseId], references: [id], onDelete: SetNull)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  tags       PostTag[]
+  series     SeriesPost[]
+  steps      CourseStep[]
   skillTargets SkillTreeNode[] @relation("PostSkillTarget")
-  cards     Card[]
+  cards      Card[]
 
   @@map("posts")
 }
@@ -147,21 +172,20 @@ model SeriesPost {
 }
 
 model Test {
-  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  courseId            String?           @map("course_id") @db.Uuid
-  title               String            @db.VarChar(255)
-  description         String?
-  passingScore        Int?              @default(70) @map("passing_score")
-  randomizeQuestions  Boolean           @default(false) @map("randomize_questions")
-  retakePolicy        TestRetakePolicy  @default(unlimited) @map("retake_policy")
-  cooldownMinutes     Int               @default(0) @map("cooldown_minutes")
-  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  course              Course?           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  questions           Question[]
-  attempts            TestAttempt[]
-  steps               CourseStep[]
-  cards               Card[]
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title              String            @db.VarChar(255)
+  description        String?
+  passingScore       Int?              @default(70) @map("passing_score")
+  randomizeQuestions Boolean           @default(false) @map("randomize_questions")
+  retakePolicy       TestRetakePolicy @default(unlimited) @map("retake_policy")
+  cooldownMinutes    Int               @default(0) @map("cooldown_minutes")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  courseLinks        CourseTest[]
+  questions          Question[]
+  attempts           TestAttempt[]
+  steps              CourseStep[]
+  cards              Card[]
 
   @@map("tests")
 }
@@ -230,26 +254,55 @@ model Course {
   slug        String               @unique @db.VarChar(255)
   description String?
   imageUrl    String?              @map("image_url")
+  status      CourseStatus         @default(draft)
+  accessMode  CourseAccessMode     @default(sequential) @map("access_mode")
   createdBy   String?              @map("created_by") @db.Uuid
   creator     User?                @relation(fields: [createdBy], references: [id], onDelete: SetNull)
   createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  sections    CourseSection[]
+  testLinks   CourseTest[]
+  posts       Post[]               @relation("CoursePosts")
   steps       CourseStep[]
   progress    UserCourseProgress[]
-  skillTargets SkillTreeNode[]      @relation("CourseSkillTarget")
-  tests        Test[]
+  skillTargets SkillTreeNode[] @relation("CourseSkillTarget")
 
   @@map("courses")
+}
+
+model CourseSection {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courseId  String       @map("course_id") @db.Uuid
+  title     String       @db.VarChar(255)
+  description String?
+  position  Int          @default(0)
+  course    Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  items     CourseStep[]
+
+  @@unique([courseId, position])
+  @@map("course_sections")
+}
+
+model CourseTest {
+  courseId String @map("course_id") @db.Uuid
+  testId   String @map("test_id") @db.Uuid
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  test     Test   @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, testId])
+  @@map("course_tests")
 }
 
 model CourseStep {
   id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   courseId  String             @map("course_id") @db.Uuid
-  stepNumber Int               @map("step_number")
+  sectionId String?            @map("section_id") @db.Uuid
+  stepNumber Int               @default(0) @map("step_number")
   stepType  StepType           @map("step_type")
   postId    String?            @map("post_id") @db.Uuid
   testId    String?            @map("test_id") @db.Uuid
   seriesId  String?            @map("series_id") @db.Uuid
   course    Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  section   CourseSection?     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   post      Post?              @relation(fields: [postId], references: [id], onDelete: SetNull)
   test      Test?              @relation(fields: [testId], references: [id], onDelete: SetNull)
   series    Series?            @relation(fields: [seriesId], references: [id], onDelete: SetNull)

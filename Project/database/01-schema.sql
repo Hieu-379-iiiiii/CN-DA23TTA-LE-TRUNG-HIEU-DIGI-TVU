@@ -3,6 +3,9 @@ CREATE TYPE progress_status_enum AS ENUM ('not_started', 'in_progress', 'complet
 CREATE TYPE step_type_enum AS ENUM ('post', 'test', 'series');
 CREATE TYPE test_retake_policy_enum AS ENUM ('unlimited', 'cooldown', 'one_attempt');
 CREATE TYPE test_attempt_status_enum AS ENUM ('in_progress', 'submitted');
+CREATE TYPE course_status_enum AS ENUM ('draft', 'published');
+CREATE TYPE course_access_mode_enum AS ENUM ('sequential', 'free');
+CREATE TYPE post_visibility_enum AS ENUM ('standalone', 'series', 'course');
 
 -- USERS
 CREATE TABLE users (
@@ -42,6 +45,19 @@ CREATE TABLE tags (
     slug VARCHAR(50) UNIQUE NOT NULL
 );
 
+-- COURSES + STEPS if you ask me step is bellow... bebcause i need refs
+CREATE TABLE courses (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) UNIQUE NOT NULL,
+    description TEXT,
+    image_url TEXT,
+    access_mode course_access_mode_enum NOT NULL DEFAULT 'sequential',
+    status course_status_enum NOT NULL DEFAULT 'draft',
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- POSTS + SERIES
 CREATE TABLE posts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -50,6 +66,8 @@ CREATE TABLE posts (
     content TEXT NOT NULL,
     image_url TEXT,
     author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    visibility post_visibility_enum NOT NULL DEFAULT 'standalone',
+    course_id UUID REFERENCES courses(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -78,21 +96,19 @@ CREATE TABLE series_posts (
 );
 
 
--- COURSES + STEPS
-CREATE TABLE courses (
+
+CREATE TABLE course_sections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
-    slug VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
-    image_url TEXT,
-    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    position INT NOT NULL DEFAULT 0,
+    UNIQUE (course_id, position)
 );
 
 -- TESTS + QUESTIONS
 CREATE TABLE tests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     description TEXT,
     passing_score INT DEFAULT 70,
@@ -103,9 +119,16 @@ CREATE TABLE tests (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE course_tests (
+    course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
+    test_id UUID REFERENCES tests(id) ON DELETE CASCADE,
+    PRIMARY KEY (course_id, test_id)
+);
+
 CREATE TABLE course_steps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    section_id UUID REFERENCES course_sections(id) ON DELETE CASCADE,
     step_number INT NOT NULL,
     step_type step_type_enum NOT NULL,
     post_id UUID REFERENCES posts(id) ON DELETE SET NULL,
@@ -210,7 +233,7 @@ CREATE INDEX idx_series_posts_series ON series_posts(series_id);
 CREATE INDEX idx_skill_tree_nodes_tree ON skill_tree_nodes(skill_tree_id);
 CREATE INDEX idx_user_step_progress_user ON user_step_progress(user_id);
 CREATE INDEX idx_user_course_progress_user ON user_course_progress(user_id);
-CREATE INDEX idx_tests_course ON tests(course_id);
+-- CREATE INDEX idx_tests_course ON tests(course_id);
 CREATE INDEX idx_questions_test_position ON questions(test_id, position);
 CREATE INDEX idx_options_question_position ON options(question_id, position);
 CREATE INDEX idx_test_attempts_user_test ON test_attempts(user_id, test_id);
