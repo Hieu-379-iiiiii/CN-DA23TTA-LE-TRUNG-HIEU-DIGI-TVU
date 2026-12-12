@@ -141,7 +141,7 @@ export default function SearchPage() {
             <div className="result-heading"><h2>Bài viết</h2><span>{posts.length}</span></div>
             <div className="post-results">
               {posts.map(post => (
-                <article className="post-result" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.id}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.id}`) }}>
+                <article className="post-result" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.slug}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.slug}`) }}>
                   {post.imageUrl && <img src={post.imageUrl} alt="" />}
                   <div><span className="result-kind">BÀI VIẾT</span><h3>{post.title}</h3><p>{postTextPreview(post.content)}</p><b>{post.slug}</b></div>
                 </article>

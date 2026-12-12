@@ -14,11 +14,12 @@ import DashboardPage from './pages/dashboard/DashboardPage'
 import SeriesPage from './pages/SeriesPage'
 import TestPage from './pages/TestPage'
 import PostEditorPage from './pages/dashboard/PostEditorPage'
+import SeriesEditorPage from './pages/dashboard/SeriesEditorPage'
 
 function AppRoutes() {
 	const location = useLocation()
 	const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
-	const isDashboardRoute = location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/post/')
+	const isDashboardRoute = location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/post/') || location.pathname.startsWith('/dashboard/series/')
 
 	return (
 		<div className="app-shell">
@@ -46,6 +47,8 @@ function AppRoutes() {
 						<Route path="/dashboard" element={<DashboardPage />} />
 						<Route path="/dashboard/post/new" element={<PostEditorPage />} />
 						<Route path="/dashboard/post/:postId/edit" element={<PostEditorPage />} />
+						<Route path="/dashboard/series/new" element={<SeriesEditorPage />} />
+						<Route path="/dashboard/series/:seriesId/edit" element={<SeriesEditorPage />} />
 						<Route path="*" element={<Navigate to="/" replace />} />
 					</Routes>
 				</main>
