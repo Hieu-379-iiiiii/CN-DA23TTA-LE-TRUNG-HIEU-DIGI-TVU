@@ -43,10 +43,12 @@ function createController(modelName, options = {}) {
     }),
 
     getById: asyncHandler(async (req, res) => {
-      if (!UUID_RE.test(req.params.id)) {
-        return res.status(400).json({ success: false, message: 'Invalid UUID id' });
-      }
-      const row = await delegate.findUnique({ where: { id: req.params.id } });
+      const identifier = req.params.id;
+      const row = UUID_RE.test(identifier)
+        ? await delegate.findUnique({ where: { id: identifier } })
+        : options.slugLookup
+          ? await delegate.findUnique({ where: { slug: identifier } })
+          : null;
       if (!row) return res.status(404).json({ success: false, message: 'Record not found' });
       res.json({ success: true, data: row });
     }),

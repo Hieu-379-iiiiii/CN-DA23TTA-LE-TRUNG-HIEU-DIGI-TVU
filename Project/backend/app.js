@@ -46,6 +46,7 @@ app.get('/api/search/series', search.searchSeries);
 app.get('/api/search/tests', search.searchTests);
 app.get('/api/posts/newest', search.newestPosts);
 app.get('/api/courses/newest', search.newestCourses);
+app.get('/api/series/newest', search.newestSeries);
 
 app.use('/api/posts', posts);
 app.use('/api/courses', courses);

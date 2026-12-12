@@ -60,15 +60,16 @@ router.get('/', asyncHandler(async (req, res) => {
 }));
 
 router.get('/:id', asyncHandler(async (req, res) => {
-  if (!UUID_RE.test(req.params.id)) {
-    const error = new Error('Invalid UUID id');
-    error.status = 400;
-    throw error;
-  }
-  const post = await prisma.post.findUnique({
-    where: { id: req.params.id },
-    include: { tags: { include: { tag: true } } },
-  });
+  const identifier = req.params.id;
+  const post = UUID_RE.test(identifier)
+    ? await prisma.post.findUnique({
+        where: { id: identifier },
+        include: { tags: { include: { tag: true } } },
+      })
+    : await prisma.post.findUnique({
+        where: { slug: identifier },
+        include: { tags: { include: { tag: true } } },
+      });
   if (!post) {
     const error = new Error('Record not found');
     error.status = 404;
@@ -78,6 +79,9 @@ router.get('/:id', asyncHandler(async (req, res) => {
 }));
 
 async function syncTags(tx, postId, tagNames) {
+  // Remove duplicates, trim whitespace, filter out empty strings, and limit to 10 tags
+  // Use a Set to ensure uniqueness
+  // The fuck did i just do
   const names = [...new Set((tagNames || []).map(name => String(name).trim()).filter(Boolean))].slice(0, 10);
 
   await tx.postTag.deleteMany({ where: { postId } });

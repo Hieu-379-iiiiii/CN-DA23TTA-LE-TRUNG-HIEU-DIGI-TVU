@@ -7,15 +7,27 @@ const router = express.Router();
 
 router.get('/:id', optionalAuthenticate, async (req, res, next) => {
   try {
-    const course = await prisma.course.findUnique({
-      where: { id: req.params.id },
-      include: {
-        steps: {
-          orderBy: { stepNumber: 'asc' },
-          include: { post: true, series: true, test: true },
-        },
-      },
-    });
+    const identifier = req.params.id;
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const course = UUID_RE.test(identifier)
+      ? await prisma.course.findUnique({
+          where: { id: identifier },
+          include: {
+            steps: {
+              orderBy: { stepNumber: 'asc' },
+              include: { post: true, series: true, test: true },
+            },
+          },
+        })
+      : await prisma.course.findUnique({
+          where: { slug: identifier },
+          include: {
+            steps: {
+              orderBy: { stepNumber: 'asc' },
+              include: { post: true, series: true, test: true },
+            },
+          },
+        });
 
     if (!course) return res.status(404).json({ success: false, message: 'Course not found' });
 

@@ -136,3 +136,4 @@ exports.newestCourses = (req, res) => searchModel(req, res, 'course', { newest: 
 exports.searchSkills = (req, res) => searchModel(req, res, 'skill');
 exports.searchSeries = (req, res) => searchModel(req, res, 'series');
 exports.searchTests = (req, res) => searchModel(req, res, 'test');
+exports.newestSeries = (req, res) => searchModel(req, res, 'series', { newest: true });
