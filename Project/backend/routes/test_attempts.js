@@ -93,6 +93,26 @@ router.post('/:attemptId/submit', async (req, res, next) => {
       data: { status: 'submitted', submittedAt: new Date(), finalScore: earned, totalPossibleScore: total },
     });
 
+    const courseId = req.body?.courseId;
+    if (courseId) {
+      const course = await prisma.course.findUnique({ where: { id: courseId } });
+      const courseTest = await prisma.courseTest.findUnique({ where: { courseId_testId: { courseId, testId: attempt.testId } } });
+      const step = await prisma.courseStep.findFirst({ where: { courseId, testId: attempt.testId } });
+      if (!course || !courseTest || !step) return res.status(403).json({ success: false, message: 'Test is not authorized for this course' });
+      if (course.status !== 'published' && req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Course is not published' });
+      if (course.accessMode === 'sequential') {
+        const items = await prisma.courseStep.findMany({ where: { courseId }, orderBy: { stepNumber: 'asc' } });
+        const completed = await prisma.userStepProgress.findMany({ where: { userId: req.user.sub, courseStep: { courseId }, status: 'completed' } });
+        const done = new Set(completed.map(row => row.courseStepId));
+        for (const candidate of items) { if (candidate.id === step.id) break; if (!done.has(candidate.id)) return res.status(403).json({ success: false, message: 'Test is locked' }); }
+      }
+      await prisma.userStepProgress.upsert({ where: { userId_courseStepId: { userId: req.user.sub, courseStepId: step.id } }, update: { status: 'completed' }, create: { userId: req.user.sub, courseStepId: step.id, status: 'completed' } });
+      const items = await prisma.courseStep.findMany({ where: { courseId } });
+      const allProgress = await prisma.userStepProgress.findMany({ where: { userId: req.user.sub, courseStep: { courseId }, status: 'completed' } });
+      const percentage = items.length ? Math.round(allProgress.length * 100 / items.length) : 0;
+      await prisma.userCourseProgress.upsert({ where: { userId_courseId: { userId: req.user.sub, courseId } }, update: { completionPercentage: percentage, status: percentage === 100 ? 'completed' : percentage ? 'in_progress' : 'not_started' }, create: { userId: req.user.sub, courseId, completionPercentage: percentage, status: percentage === 100 ? 'completed' : percentage ? 'in_progress' : 'not_started' } });
+    }
+
     res.json({ success: true, data: {
       attempt: submitted,
       earnedScore: earned,
