@@ -60,9 +60,19 @@ INSERT INTO series_posts (series_id, post_id, step_number) VALUES
 ('50000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000003', 2),
 ('50000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000005', 3);
 
-INSERT INTO tests (id, title, passing_score) VALUES
-('60000000-0000-4000-8000-000000000001', 'Kiểm tra năng lực xử lý thông tin', 70),
-('60000000-0000-4000-8000-000000000002', 'Kiểm tra an toàn kỹ thuật số', 70);
+INSERT INTO courses (id, title, slug, description, image_url, created_by) VALUES
+('70000000-0000-4000-8000-000000000001', 'Hành trình năng lực số', 'hanh-trinh-nang-luc-so', 'Khóa học toàn diện giúp sinh viên phát triển năm nhóm năng lực số thiết yếu.', '/images/post_placeholder.jpg', '10000000-0000-4000-8000-000000000001');
+
+INSERT INTO tests (id, course_id, title, passing_score) VALUES
+('60000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000001', 'Kiểm tra năng lực xử lý thông tin', 70),
+('60000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000001', 'Kiểm tra an toàn kỹ thuật số', 70);
+
+INSERT INTO course_steps (id, course_id, step_number, step_type, post_id, test_id, series_id) VALUES
+('71000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000001', 1, 'post', '40000000-0000-4000-8000-000000000001', NULL, NULL),
+('71000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000001', 2, 'series', NULL, NULL, '50000000-0000-4000-8000-000000000001'),
+('71000000-0000-4000-8000-000000000003', '70000000-0000-4000-8000-000000000001', 3, 'test', NULL, '60000000-0000-4000-8000-000000000001', NULL),
+('71000000-0000-4000-8000-000000000004', '70000000-0000-4000-8000-000000000001', 4, 'post', '40000000-0000-4000-8000-000000000004', NULL, NULL),
+('71000000-0000-4000-8000-000000000005', '70000000-0000-4000-8000-000000000001', 5, 'test', NULL, '60000000-0000-4000-8000-000000000002', NULL);
 
 INSERT INTO questions (id, test_id, question_text) VALUES
 ('61000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000001', 'Nguồn nào nên được ưu tiên khi tìm thông tin học thuật?'),
@@ -83,16 +93,6 @@ INSERT INTO options (id, question_id, option_text, is_correct) VALUES
 ('62000000-0000-4000-8000-000000000010', '61000000-0000-4000-8000-000000000004', 'Kiểm tra địa chỉ người gửi và liên hệ trực tiếp với tổ chức', TRUE),
 ('62000000-0000-4000-8000-000000000011', '61000000-0000-4000-8000-000000000004', 'Bấm liên kết ngay để tránh mất tài khoản', FALSE),
 ('62000000-0000-4000-8000-000000000012', '61000000-0000-4000-8000-000000000004', 'Chia sẻ email với nhiều người để kiểm tra', FALSE);
-
-INSERT INTO courses (id, title, slug, description, image_url, created_by) VALUES
-('70000000-0000-4000-8000-000000000001', 'Hành trình năng lực số', 'hanh-trinh-nang-luc-so', 'Khóa học toàn diện giúp sinh viên phát triển năm nhóm năng lực số thiết yếu.', '/images/post_placeholder.jpg', '10000000-0000-4000-8000-000000000001');
-
-INSERT INTO course_steps (id, course_id, step_number, step_type, post_id, test_id, series_id) VALUES
-('71000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000001', 1, 'post', '40000000-0000-4000-8000-000000000001', NULL, NULL),
-('71000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000001', 2, 'series', NULL, NULL, '50000000-0000-4000-8000-000000000001'),
-('71000000-0000-4000-8000-000000000003', '70000000-0000-4000-8000-000000000001', 3, 'test', NULL, '60000000-0000-4000-8000-000000000001', NULL),
-('71000000-0000-4000-8000-000000000004', '70000000-0000-4000-8000-000000000001', 4, 'post', '40000000-0000-4000-8000-000000000004', NULL, NULL),
-('71000000-0000-4000-8000-000000000005', '70000000-0000-4000-8000-000000000001', 5, 'test', NULL, '60000000-0000-4000-8000-000000000002', NULL);
 
 INSERT INTO skill_trees (id, title, description) VALUES
 ('80000000-0000-4000-8000-000000000001', 'Cây kỹ năng số', 'Lộ trình phát triển năm nhóm năng lực kỹ thuật số dành cho sinh viên.');

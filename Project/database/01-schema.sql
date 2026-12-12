@@ -1,6 +1,8 @@
 CREATE TYPE role_enum AS ENUM ('admin', 'user');
 CREATE TYPE progress_status_enum AS ENUM ('not_started', 'in_progress', 'completed');
 CREATE TYPE step_type_enum AS ENUM ('post', 'test', 'series');
+CREATE TYPE test_retake_policy_enum AS ENUM ('unlimited', 'cooldown', 'one_attempt');
+CREATE TYPE test_attempt_status_enum AS ENUM ('in_progress', 'submitted');
 
 -- USERS
 CREATE TABLE users (
@@ -75,26 +77,6 @@ CREATE TABLE series_posts (
     UNIQUE (series_id, step_number)
 );
 
--- TESTS + QUESTIONS
-CREATE TABLE tests (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    title VARCHAR(255) NOT NULL,
-    passing_score INT DEFAULT 70,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE questions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    test_id UUID NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
-    question_text TEXT NOT NULL
-);
-
-CREATE TABLE options (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    question_id UUID NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
-    option_text TEXT NOT NULL,
-    is_correct BOOLEAN NOT NULL DEFAULT FALSE
-);
 
 -- COURSES + STEPS
 CREATE TABLE courses (
@@ -107,6 +89,20 @@ CREATE TABLE courses (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- TESTS + QUESTIONS
+CREATE TABLE tests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    passing_score INT DEFAULT 70,
+    randomize_questions BOOLEAN NOT NULL DEFAULT FALSE,
+    retake_policy test_retake_policy_enum NOT NULL DEFAULT 'unlimited',
+    cooldown_minutes INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE course_steps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
@@ -116,6 +112,23 @@ CREATE TABLE course_steps (
     test_id UUID REFERENCES tests(id) ON DELETE SET NULL,
     series_id UUID REFERENCES series(id) ON DELETE SET NULL,
     UNIQUE (course_id, step_number)
+);
+
+CREATE TABLE questions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    test_id UUID NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+    question_text TEXT NOT NULL,
+    question_type VARCHAR(20) NOT NULL DEFAULT 'single_choice',
+    position INT NOT NULL DEFAULT 0,
+    points INT NOT NULL DEFAULT 1
+);
+
+CREATE TABLE options (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    question_id UUID NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    option_text TEXT NOT NULL,
+    is_correct BOOLEAN NOT NULL DEFAULT FALSE,
+    position INT NOT NULL DEFAULT 0
 );
 
 -- SKILL TREE!!!! TREE!!!! THEY'RE SPEAKING VIETNAMESE!!! AHHHHHHHHHHHHHHHHHHHH
@@ -168,8 +181,37 @@ CREATE TABLE user_course_progress (
     UNIQUE (user_id, course_id)
 );
 
+CREATE TABLE test_attempts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    test_id UUID NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+    attempt_number INT NOT NULL,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    submitted_at TIMESTAMPTZ,
+    final_score NUMERIC(10,2),
+    total_possible_score NUMERIC(10,2) NOT NULL DEFAULT 0,
+    status test_attempt_status_enum NOT NULL DEFAULT 'in_progress',
+    randomized_question_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    UNIQUE (user_id, test_id, attempt_number)
+);
+
+CREATE TABLE test_attempt_answers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    attempt_id UUID NOT NULL REFERENCES test_attempts(id) ON DELETE CASCADE,
+    question_id UUID NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    option_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    flagged BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (attempt_id, question_id)
+);
+
 CREATE INDEX idx_course_steps_course ON course_steps(course_id);
 CREATE INDEX idx_series_posts_series ON series_posts(series_id);
 CREATE INDEX idx_skill_tree_nodes_tree ON skill_tree_nodes(skill_tree_id);
 CREATE INDEX idx_user_step_progress_user ON user_step_progress(user_id);
 CREATE INDEX idx_user_course_progress_user ON user_course_progress(user_id);
+CREATE INDEX idx_tests_course ON tests(course_id);
+CREATE INDEX idx_questions_test_position ON questions(test_id, position);
+CREATE INDEX idx_options_question_position ON options(question_id, position);
+CREATE INDEX idx_test_attempts_user_test ON test_attempts(user_id, test_id);
+CREATE INDEX idx_test_attempt_answers_attempt ON test_attempt_answers(attempt_id);
