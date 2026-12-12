@@ -89,13 +89,13 @@ export default function DiscoverPage() {
         </div>
         <div className="discover-post-grid">
           {posts.slice(0, 3).map(post => (
-            <article className="discover-post-card" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.id}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.id}`) }}>
+            <article className="discover-post-card" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.slug}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.slug}`) }}>
               {post.imageUrl && <img src={post.imageUrl} alt="" />}
               <div className="discover-post-body">
                 <span>Bài viết</span>
                 <h3>{post.title}</h3>
                 <p>{postTextPreview(post.content)}</p>
-                <div><strong>{post.slug}</strong><button type="button" onClick={() => navigate(`/post/${post.id}`)}>Đọc bài →</button></div>
+                <div><strong>{post.slug}</strong><button type="button" onClick={() => navigate(`/post/${post.slug}`)}>Đọc bài →</button></div>
               </div>
             </article>
           ))}

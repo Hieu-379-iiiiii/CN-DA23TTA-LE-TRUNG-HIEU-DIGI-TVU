@@ -169,7 +169,7 @@ export default function DashboardPage() {
         <section className="cms-panel">
           <div className="cms-panel-heading">
             <div><span>Dữ liệu</span><h2>{config.label}</h2></div>
-            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
+            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
           </div>
 
           {error && <p className="cms-error">{error}</p>}
@@ -181,7 +181,7 @@ export default function DashboardPage() {
                   {rows.map(row => (
                     <tr key={String(row.id)}>
                       {config.fields.slice(0, 4).map(field => <td key={field.key}>{String(row[field.key] ?? '—')}</td>)}
-                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
+                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
                     </tr>
                   ))}
                   {!rows.length && <tr><td colSpan={5} className="cms-empty">Chưa có dữ liệu</td></tr>}

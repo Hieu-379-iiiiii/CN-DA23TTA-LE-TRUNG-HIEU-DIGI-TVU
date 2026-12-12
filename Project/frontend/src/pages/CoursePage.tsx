@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import CourseCard from '../components/CourseCard'
 import { apiRequest } from '../api'
-import type { Course } from '../types/database'
+import type { Course, Post, Series } from '../types/database'
 import './CoursePage.css'
 
 interface CourseProgress {
@@ -19,19 +19,28 @@ export default function CoursePage() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<'all' | 'in_progress' | 'completed'>('all')
+  const [postSlugs, setPostSlugs] = useState<Record<string, string>>({})
+  const [seriesSlugs, setSeriesSlugs] = useState<Record<string, string>>({})
+  const [courseSlugs, setCourseSlugs] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (courseId) {
-      apiRequest<{ data: Course }>(`/api/courses/${courseId}`)
-        .then(response => {
-          setSelectedCourse(response.data)
-          setProgress(response.data.progress ? [
-            {
-              courseId,
-              completionPercentage: response.data.progress.completionPercentage,
-              status: response.data.progress.status,
-            },
-          ] : [])
+      Promise.all([
+        apiRequest<{ data: Course }>(`/api/courses/${courseId}`),
+        apiRequest<{ data: Post[] }>('/api/posts?limit=100'),
+        apiRequest<{ data: Series[] }>('/api/series?limit=100'),
+        apiRequest<{ data: Course[] }>('/api/courses?limit=100'),
+      ]).then(([courseResponse, postResponse, seriesResponse, courseResponseList]) => {
+          setSelectedCourse(courseResponse.data)
+          setPostSlugs(Object.fromEntries(postResponse.data.map(post => [post.id, post.slug])))
+          setSeriesSlugs(Object.fromEntries(seriesResponse.data.map(series => [series.id, series.slug])))
+          setCourseSlugs(Object.fromEntries(courseResponseList.data.map(course => [course.id, course.slug])))
+
+          setProgress(courseResponse.data.progress ? [{
+            courseId: courseResponse.data.id,
+            completionPercentage: courseResponse.data.progress.completionPercentage,
+            status: courseResponse.data.progress.status,
+          }] : [])
         })
         .catch(err => setError(err instanceof Error ? err.message : 'Không thể tải khóa học'))
       return
@@ -55,7 +64,7 @@ export default function CoursePage() {
       return <section className="course-detail"><p>{error || 'Đang tải khóa học...'}</p></section>
     }
 
-    const courseProgress = progress.find(item => item.courseId === courseId)
+    const courseProgress = progress.find(item => item.courseId === selectedCourse.id)
 
     return (
       <div className="course-detail">
@@ -84,8 +93,8 @@ export default function CoursePage() {
                   type="button"
                   className="lesson-link"
                   onClick={() => {
-                    if (step.stepType === 'post' && step.postId) navigate(`/post/${step.postId}`)
-                    else if (step.stepType === 'series' && step.seriesId) navigate(`/series/${step.seriesId}`)
+                    if (step.stepType === 'post' && step.postId) navigate(`/post/${postSlugs[step.postId] || step.postId}`)
+                    else if (step.stepType === 'series' && step.seriesId) navigate(`/series/${seriesSlugs[step.seriesId] || step.seriesId}`)
                     else if (step.stepType === 'test' && step.testId) navigate(`/test/${step.testId}`)
                   }}
                 >
@@ -108,9 +117,9 @@ export default function CoursePage() {
                   className="course-skill-tree-node"
                   key={node.id}
                   onClick={() => {
-                    if (node.targetPostId) navigate(`/post/${node.targetPostId}`)
-                    else if (node.targetSeriesId) navigate(`/series/${node.targetSeriesId}`)
-                    else if (node.targetCourseId) navigate(`/course/${node.targetCourseId}`)
+                    if (node.targetPostId) navigate(`/post/${postSlugs[node.targetPostId] || node.targetPostId}`)
+                    else if (node.targetSeriesId) navigate(`/series/${seriesSlugs[node.targetSeriesId] || node.targetSeriesId}`)
+                    else if (node.targetCourseId) navigate(`/course/${courseSlugs[node.targetCourseId] || node.targetCourseId}`)
                     else navigate(`/skill/${node.skillId}`)
                   }}
                 >
@@ -146,7 +155,7 @@ export default function CoursePage() {
       {error && <p className="auth-recovery-note">{error}</p>}
       <div className="course-grid large">{visibleCourses.map((course, index) => {
         const item = progressByCourse.get(course.id)
-        return <CourseCard key={course.id} code={course.slug} title={course.title} meta={course.description || ''} progress={item?.completionPercentage || course.completionPercentage || 0} color={colors[index % colors.length]} imageUrl={course.imageUrl} onOpen={() => navigate(`/course/${course.id}`)} />
+        return <CourseCard key={course.id} code={course.slug} title={course.title} meta={course.description || ''} progress={item?.completionPercentage || course.completionPercentage || 0} color={colors[index % colors.length]} imageUrl={course.imageUrl} onOpen={() => navigate(`/course/${course.slug}`)} />
       })}</div>
     </section>
   </>

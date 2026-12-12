@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
 import { postTextPreview } from '../html'
-import type { Course, Post } from '../types/database'
+import type { Course, Post, Series } from '../types/database'
 import './HomePage.css'
 
 export default function HomePage() {
   const navigate = useNavigate()
   const [courses, setCourses] = useState<Course[]>([])
   const [posts, setPosts] = useState<Post[]>([])
+  const [series, setSeries] = useState<Series[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -17,13 +18,16 @@ export default function HomePage() {
     Promise.all([
       apiRequest<{ data: Course[] }>('/api/courses/newest?limit=6'),
       apiRequest<{ data: Post[] }>('/api/posts/newest?limit=6'),
-    ]).then(([courseResponse, postResponse]) => {
+      apiRequest<{ data: Series[] }>('/api/series/newest?limit=6'),
+    ]).then(([courseResponse, postResponse, seriesResponse]) => {
       setCourses(courseResponse.data)
       setPosts(postResponse.data)
+      setSeries(seriesResponse.data)
     }).catch((err) => {
       setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu trang chủ')
       setCourses([])
       setPosts([])
+      setSeries([])
     }).finally(() => setLoading(false))
   }, [])
 
@@ -48,7 +52,7 @@ export default function HomePage() {
         {loading ? <p className="home-loading">Đang tải khóa học...</p> : (
           <div className="home-course-grid">
             {courses.map(course => (
-              <button className="home-course-card" type="button" key={course.id} onClick={() => navigate(`/course/${course.id}`)}>
+              <button className="home-course-card" type="button" key={course.id} onClick={() => navigate(`/course/${course.slug}`)}>
                 {course.imageUrl && <img src={course.imageUrl} alt="" />}
                 <div className="home-course-body">
                   <span>Khóa học mới</span>
@@ -71,16 +75,40 @@ export default function HomePage() {
         {loading ? <p className="home-loading">Đang tải bài viết...</p> : (
           <div className="home-post-grid">
             {posts.map(post => (
-              <article className="home-post-card" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.id}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.id}`) }}>
+              <article className="home-post-card" key={post.id} role="link" tabIndex={0} onClick={() => navigate(`/post/${post.slug}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(`/post/${post.slug}`) }}>
                 {post.imageUrl && <img src={post.imageUrl} alt="" />}
                 <div className="home-post-body">
                   <span>Bài viết</span>
                   <h3>{post.title}</h3>
                   <div className="post-excerpt" dangerouslySetInnerHTML={{ __html: postTextPreview(post.content) }} />
-                  <button type="button" onClick={() => navigate(`/post/${post.id}`)}>Đọc bài →</button>
+                  <button type="button" onClick={() => navigate(`/post/${post.slug}`)}>Đọc bài →</button>
                 </div>
               </article>
             ))}
+          </div>
+        )}
+      </section>
+
+      <section className="home-section">
+        <div className="home-section-heading">
+          <div><span className="section-kicker">THEO CHỦ ĐỀ</span><h2>Chuỗi bài viết mới nhất</h2></div>
+          <button type="button" onClick={() => navigate('/discover')}>Khám phá →</button>
+        </div>
+
+        {loading ? <p className="home-loading">Đang tải chuỗi bài viết...</p> : (
+          <div className="home-series-grid">
+            {series.map(item => (
+              <button className="home-series-card" type="button" key={item.id} onClick={() => navigate(`/series/${item.slug}`)}>
+                {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <div className="home-series-placeholder">Chuỗi bài viết</div>}
+                <div className="home-series-body">
+                  <span>Chuỗi bài viết mới</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description || 'Một chuỗi bài viết được tuyển chọn theo chủ đề.'}</p>
+                  <strong>Vào chuỗi →</strong>
+                </div>
+              </button>
+            ))}
+            {!series.length && <p className="home-loading">Chưa có chuỗi bài viết.</p>}
           </div>
         )}
       </section>
