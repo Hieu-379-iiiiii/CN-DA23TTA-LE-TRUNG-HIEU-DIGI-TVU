@@ -76,7 +76,7 @@ export default function SeriesPage() {
             <button
               type="button"
               key={post.id}
-              onClick={() => navigate(`/post/${post.slug}?context=${series.slug}`)}
+              onClick={() => navigate(`/series/${series.slug}/post/${post.slug}`)}
             >
               <span className="series-step-number">{index + 1}</span>
               <div className="series-post-copy">

@@ -26,6 +26,7 @@ const uploads = require('./routes/uploads');
 const search = require('./controllers/search_controller');
 const prisma = require('./lib/prisma');
 const { authenticate, requireAdmin } = require('./middleware/auth');
+const testAttempts = require('./routes/test_attempts');
 
 const app = express();
 
@@ -65,6 +66,7 @@ app.use('/api/cards', cards);
 app.use('/api/user-step-progress', userStepProgress);
 app.use('/api/user-course-progress', userCourseProgress);
 app.use('/api/uploads', uploads);
+app.use('/api/test-attempts', testAttempts);
 
 app.get('/api/dashboard/stats', authenticate, requireAdmin, async (req, res, next) => {
   try {

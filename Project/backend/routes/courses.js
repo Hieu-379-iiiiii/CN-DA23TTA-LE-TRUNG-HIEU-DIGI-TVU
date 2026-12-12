@@ -15,7 +15,7 @@ router.get('/:id', optionalAuthenticate, async (req, res, next) => {
           include: {
             steps: {
               orderBy: { stepNumber: 'asc' },
-              include: { post: true, series: true, test: true },
+              include: { post: true, series: true, test: { include: { questions: { include: { options: true } } } } },
             },
           },
         })
@@ -24,7 +24,7 @@ router.get('/:id', optionalAuthenticate, async (req, res, next) => {
           include: {
             steps: {
               orderBy: { stepNumber: 'asc' },
-              include: { post: true, series: true, test: true },
+              include: { post: true, series: true, test: { include: { questions: { include: { options: true } } } } },
             },
           },
         });
