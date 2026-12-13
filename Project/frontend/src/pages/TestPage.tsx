@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../api'
 import { sanitizePostHtml } from '../html'
 import './TestPage.css'
@@ -23,12 +23,14 @@ export default function TestPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [review, setReview] = useState(false)
+  const [searchParams] = useSearchParams()
+  const courseId = searchParams.get('courseId') || undefined
 
   useEffect(() => {
     if (!testId) return
     Promise.all([
       apiRequest<{ data: TestDetail }>(`/api/tests/${testId}`),
-      apiRequest<{ data: Attempt }>(`/api/tests/${testId}/start`, { method: 'POST' }),
+      apiRequest<{ data: Attempt }>(`/api/tests/${testId}/start`, { method: 'POST', body: JSON.stringify(courseId ? { courseId } : {}) }),
       apiRequest<{ data: Attempt[] }>(`/api/tests/${testId}/attempts`),
     ]).then(async ([testResponse, startResponse, historyResponse]) => {
       setTest(testResponse.data)
@@ -77,7 +79,7 @@ export default function TestPage() {
   async function submitTest() {
     if (!attempt) return
     try {
-      const response = await apiRequest<{ data: { percentage: number; earnedScore: number; totalPossibleScore: number } }>(`/api/test-attempts/${attempt.id}/submit`, { method: 'POST' })
+      const response = await apiRequest<{ data: { percentage: number; earnedScore: number; totalPossibleScore: number } }>(`/api/test-attempts/${attempt.id}/submit`, { method: 'POST', body: JSON.stringify(courseId ? { courseId } : {}) })
       setResult(response.data)
       setAttempt(currentAttempt => currentAttempt ? { ...currentAttempt, status: 'submitted' } : currentAttempt)
       setReview(false)

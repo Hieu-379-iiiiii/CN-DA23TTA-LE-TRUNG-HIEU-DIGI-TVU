@@ -1,8 +1,12 @@
 CREATE TYPE role_enum AS ENUM ('admin', 'user');
 CREATE TYPE progress_status_enum AS ENUM ('not_started', 'in_progress', 'completed');
-CREATE TYPE step_type_enum AS ENUM ('post', 'test', 'series');
+CREATE TYPE step_type_enum AS ENUM ('post', 'test');
 CREATE TYPE test_retake_policy_enum AS ENUM ('unlimited', 'cooldown', 'one_attempt');
 CREATE TYPE test_attempt_status_enum AS ENUM ('in_progress', 'submitted');
+CREATE TYPE course_status_enum AS ENUM ('draft', 'published');
+CREATE TYPE course_access_mode_enum AS ENUM ('sequential', 'free');
+CREATE TYPE post_visibility_enum AS ENUM ('standalone', 'series', 'course');
+CREATE TYPE skill_tree_content_type_enum AS ENUM ('post', 'test');
 
 -- USERS
 CREATE TABLE users (
@@ -22,7 +26,7 @@ CREATE TABLE users (
     score_content_creation INT NOT NULL DEFAULT 0,
     score_safety INT NOT NULL DEFAULT 0,
     score_problem_solving INT NOT NULL DEFAULT 0,
-    
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -42,6 +46,19 @@ CREATE TABLE tags (
     slug VARCHAR(50) UNIQUE NOT NULL
 );
 
+-- COURSES + STEPS if you ask me step is bellow... bebcause i need refs
+CREATE TABLE courses (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) UNIQUE NOT NULL,
+    description TEXT,
+    image_url TEXT,
+    access_mode course_access_mode_enum NOT NULL DEFAULT 'sequential',
+    status course_status_enum NOT NULL DEFAULT 'draft',
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- POSTS + SERIES
 CREATE TABLE posts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -50,6 +67,8 @@ CREATE TABLE posts (
     content TEXT NOT NULL,
     image_url TEXT,
     author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    visibility post_visibility_enum NOT NULL DEFAULT 'standalone',
+    course_id UUID REFERENCES courses(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -77,22 +96,18 @@ CREATE TABLE series_posts (
     UNIQUE (series_id, step_number)
 );
 
-
--- COURSES + STEPS
-CREATE TABLE courses (
+CREATE TABLE course_sections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
-    slug VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
-    image_url TEXT,
-    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    position INT NOT NULL DEFAULT 0,
+    UNIQUE (course_id, position)
 );
 
 -- TESTS + QUESTIONS
 CREATE TABLE tests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     description TEXT,
     passing_score INT DEFAULT 70,
@@ -103,14 +118,20 @@ CREATE TABLE tests (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE course_tests (
+    course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
+    test_id UUID REFERENCES tests(id) ON DELETE CASCADE,
+    PRIMARY KEY (course_id, test_id)
+);
+
 CREATE TABLE course_steps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    section_id UUID REFERENCES course_sections(id) ON DELETE CASCADE,
     step_number INT NOT NULL,
     step_type step_type_enum NOT NULL,
     post_id UUID REFERENCES posts(id) ON DELETE SET NULL,
     test_id UUID REFERENCES tests(id) ON DELETE SET NULL,
-    series_id UUID REFERENCES series(id) ON DELETE SET NULL,
     UNIQUE (course_id, step_number)
 );
 
@@ -142,6 +163,7 @@ CREATE TABLE skill_tree_nodes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     skill_tree_id UUID NOT NULL REFERENCES skill_trees(id) ON DELETE CASCADE,
     skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    title VARCHAR(255),
     parent_node_id UUID REFERENCES skill_tree_nodes(id) ON DELETE CASCADE,
     position_x DOUBLE PRECISION NOT NULL DEFAULT 0,
     position_y DOUBLE PRECISION NOT NULL DEFAULT 0,
@@ -149,6 +171,50 @@ CREATE TABLE skill_tree_nodes (
     target_series_id UUID REFERENCES series(id) ON DELETE SET NULL,
     target_post_id UUID REFERENCES posts(id) ON DELETE SET NULL,
     UNIQUE (skill_tree_id, position_x, position_y)
+);
+
+CREATE TABLE skill_tree_skills (
+    skill_tree_id UUID NOT NULL REFERENCES skill_trees(id) ON DELETE CASCADE,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    PRIMARY KEY (skill_tree_id, skill_id)
+);
+
+CREATE TABLE skill_tree_connections (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    skill_tree_id UUID NOT NULL REFERENCES skill_trees(id) ON DELETE CASCADE,
+    source_node_id UUID NOT NULL REFERENCES skill_tree_nodes(id) ON DELETE CASCADE,
+    target_node_id UUID NOT NULL REFERENCES skill_tree_nodes(id) ON DELETE CASCADE,
+    path_points JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (skill_tree_id, source_node_id, target_node_id)
+);
+
+CREATE TABLE skill_tree_node_contents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    node_id UUID NOT NULL REFERENCES skill_tree_nodes(id) ON DELETE CASCADE,
+    content_type skill_tree_content_type_enum NOT NULL,
+    content_id UUID NOT NULL,
+    position INT NOT NULL DEFAULT 0,
+    UNIQUE (node_id, content_type, content_id)
+);
+
+CREATE TABLE user_skill_tree_node_progress (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    node_id UUID NOT NULL REFERENCES skill_tree_nodes(id) ON DELETE CASCADE,
+    progress INT NOT NULL DEFAULT 0,
+    completed BOOLEAN NOT NULL DEFAULT FALSE,
+    completed_at TIMESTAMPTZ,
+    UNIQUE (user_id, node_id)
+);
+
+CREATE TABLE user_skill_progress (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    progress INT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, skill_id)
 );
 
 -- UI CARDS... BASICALLY ADS, NO IDEA IF I WILL USE, BUT MADE JUST IN CASE :3
@@ -210,8 +276,11 @@ CREATE INDEX idx_series_posts_series ON series_posts(series_id);
 CREATE INDEX idx_skill_tree_nodes_tree ON skill_tree_nodes(skill_tree_id);
 CREATE INDEX idx_user_step_progress_user ON user_step_progress(user_id);
 CREATE INDEX idx_user_course_progress_user ON user_course_progress(user_id);
-CREATE INDEX idx_tests_course ON tests(course_id);
 CREATE INDEX idx_questions_test_position ON questions(test_id, position);
 CREATE INDEX idx_options_question_position ON options(question_id, position);
 CREATE INDEX idx_test_attempts_user_test ON test_attempts(user_id, test_id);
 CREATE INDEX idx_test_attempt_answers_attempt ON test_attempt_answers(attempt_id);
+CREATE INDEX idx_skill_tree_connections_tree ON skill_tree_connections(skill_tree_id);
+CREATE INDEX idx_skill_tree_node_contents_node ON skill_tree_node_contents(node_id);
+CREATE INDEX idx_user_skill_node_progress_user ON user_skill_tree_node_progress(user_id);
+CREATE INDEX idx_user_skill_progress_user ON user_skill_progress(user_id);

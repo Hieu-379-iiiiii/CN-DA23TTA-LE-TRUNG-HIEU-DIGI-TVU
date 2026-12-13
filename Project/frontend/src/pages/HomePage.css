@@ -78,7 +78,6 @@
 .home-section {
     background: #fff;
     border: 1.5px solid #e2e8f0;
-    border-radius: 16px;
     padding: 22px;
     box-shadow: 0 2px 0 #e2e8f0;
 }
@@ -120,7 +119,6 @@
 .home-post-card {
     min-width: 0;
     border: 1px solid #e2e8f0;
-    border-radius: 13px;
     background: #fff;
     overflow: hidden;
     text-align: left;

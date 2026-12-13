@@ -1,2 +1,14 @@
-const createResourceRouter = require('./resource_factory');
-module.exports = createResourceRouter(require('../controllers/resources_controller').series);
+const express = require('express');
+const prisma = require('../lib/prisma');
+const optionalAuthenticate = require('../middleware/optionalAuth');
+const { authenticate, requireAdmin } = require('../middleware/auth');
+
+const router = express.Router();
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+router.get('/', async (req, res, next) => { try { const limit=Math.min(100,Math.max(1,Number(req.query.limit||20)));const offset=Math.max(0,Number(req.query.offset||0));const rows=await prisma.series.findMany({take:limit,skip:offset,orderBy:{createdAt:'desc'},include:{posts:{include:{post:true},orderBy:{stepNumber:'asc'}}}});res.json({success:true,data:rows,pagination:{limit,offset}});}catch(error){next(error);} });
+router.get('/:id', optionalAuthenticate, async (req,res,next)=>{try{const identifier=req.params.id;const series=UUID_RE.test(identifier)?await prisma.series.findUnique({where:{id:identifier},include:{posts:{include:{post:true},orderBy:{stepNumber:'asc'}}}}):await prisma.series.findUnique({where:{slug:identifier},include:{posts:{include:{post:true},orderBy:{stepNumber:'asc'}}}});if(!series)return res.status(404).json({success:false,message:'Series not found'});res.json({success:true,data:series});}catch(error){next(error)}});
+router.post('/',authenticate,requireAdmin,async(req,res,next)=>{try{const body=req.body||{};if(!body.title?.trim())return res.status(400).json({success:false,message:'Title is required'});const slug=body.slug?.trim()||body.title.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');const series=await prisma.series.create({data:{title:body.title.trim(),slug,description:body.description||null,imageUrl:body.imageUrl||null}});res.status(201).json({success:true,data:series});}catch(error){next(error)}});
+router.put('/:id',authenticate,requireAdmin,async(req,res,next)=>{try{const existing=await prisma.series.findUnique({where:{id:req.params.id}});if(!existing)return res.status(404).json({success:false,message:'Series not found'});const body=req.body||{};const updated=await prisma.series.update({where:{id:existing.id},data:{title:body.title?.trim()||existing.title,slug:body.slug?.trim()||existing.slug,description:body.description??existing.description,imageUrl:body.imageUrl===undefined?existing.imageUrl:body.imageUrl}});res.json({success:true,data:updated});}catch(error){next(error)}});
+router.delete('/:id',authenticate,requireAdmin,async(req,res,next)=>{try{const deleted=await prisma.series.delete({where:{id:req.params.id}});res.json({success:true,data:deleted});}catch(error){next(error)}});
+module.exports=router;

@@ -4,7 +4,7 @@ import { apiRequest } from '../../api'
 import type { User } from '../../types/database'
 import './DashboardPage.css'
 
-type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users'
+type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users' | 'skill_trees'
 
 type Field = {
   key: string
@@ -41,6 +41,9 @@ const entities: Record<EntityKey, { label: string; endpoint: string; fields: Fie
   cards: { label: 'Thẻ nội dung', endpoint: '/api/cards', fields: [
     { key: 'title', label: 'Tiêu đề', required: true }, { key: 'imageUrl', label: 'Ảnh' },
     { key: 'targetLessonId', label: 'Target post ID' }, { key: 'targetTestId', label: 'Target test ID' },
+  ] },
+  skill_trees: { label: 'Cây kỹ năng', endpoint: '/api/skill-trees', fields: [
+    { key: 'title', label: 'Tiêu đề', required: true }, { key: 'description', label: 'Mô tả', type: 'textarea' },
   ] },
   users: { label: 'Người dùng', endpoint: '/api/users', fields: [
     { key: 'name', label: 'Họ tên' }, { key: 'email', label: 'Email' },
@@ -82,7 +85,10 @@ export default function DashboardPage() {
     setLoading(true)
     setError('')
     try {
-      const response = await apiRequest<{ data: Record<string, unknown>[] }>(`${entities[entity].endpoint}?limit=100`)
+      const endpoint = entity === 'courses'
+        ? `${entities[entity].endpoint}?limit=100&includeDrafts=true`
+        : `${entities[entity].endpoint}?limit=100`
+      const response = await apiRequest<{ data: Record<string, unknown>[] }>(endpoint)
       setRows(response.data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu')
@@ -151,6 +157,7 @@ export default function DashboardPage() {
           <button className={active === 'tests' ? 'active' : ''} onClick={() => selectEntity('tests')}>Bài kiểm tra</button>
           <button className={active === 'cards' ? 'active' : ''} onClick={() => selectEntity('cards')}>Thẻ nội dung</button>
           <button className={active === 'users' ? 'active' : ''} onClick={() => selectEntity('users')}>Người dùng</button>
+          <button className={active === 'skill_trees' ? 'active' : ''} onClick={() => navigate('/dashboard/skill-trees')}>Cây kỹ năng</button>
         </nav>
         <button className="dashboard-back" onClick={() => window.location.assign('/')}>← Về trang chủ</button>
       </aside>
@@ -161,7 +168,7 @@ export default function DashboardPage() {
         </header>
 
         <section className="dashboard-stats">
-          {[['users','Người dùng'],['posts','Bài viết'],['courses','Khóa học'],['skills','Kỹ năng'],['tags','Thẻ'],['series','Chuỗi bài'],['tests','Bài kiểm tra']].map(([key,label]) => (
+          {[['users','Người dùng'],['posts','Bài viết'],['courses','Khóa học'],['skills','Kỹ năng'],['tags','Thẻ'],['series','Chuỗi bài'],['tests','Bài kiểm tra'],['skillTrees','Cây kỹ năng']].map(([key,label]) => (
             <article key={key}><span>{label}</span><strong>{stats[key] ?? '—'}</strong></article>
           ))}
         </section>
@@ -169,7 +176,7 @@ export default function DashboardPage() {
         <section className="cms-panel">
           <div className="cms-panel-heading">
             <div><span>Dữ liệu</span><h2>{config.label}</h2></div>
-            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
+            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : active === 'skill_trees' ? navigate('/dashboard/skill-trees/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
           </div>
 
           {error && <p className="cms-error">{error}</p>}
@@ -181,7 +188,7 @@ export default function DashboardPage() {
                   {rows.map(row => (
                     <tr key={String(row.id)}>
                       {config.fields.slice(0, 4).map(field => <td key={field.key}>{String(row[field.key] ?? '—')}</td>)}
-                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
+                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : active === 'courses' ? navigate(`/dashboard/course/${String(row.id)}/edit`) : active === 'skill_trees' ? navigate(`/dashboard/skill-trees/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
                     </tr>
                   ))}
                   {!rows.length && <tr><td colSpan={5} className="cms-empty">Chưa có dữ liệu</td></tr>}
@@ -191,7 +198,7 @@ export default function DashboardPage() {
           )}
         </section>
 
-        {active !== 'posts' && active !== 'tests' && (creating || editing) && (
+        {active !== 'posts' && active !== 'tests' && active !== 'skill_trees' && (creating || editing) && (
           <div className="cms-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null) }}>
             <form className="cms-modal" onSubmit={saveRecord}>
               <div className="cms-modal-heading"><div><span>{editing?.id ? 'Chỉnh sửa' : 'Tạo mới'}</span><h2>{config.label}</h2></div><button type="button" onClick={() => { setEditing(null); setCreating(false) }}>×</button></div>

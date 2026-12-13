@@ -71,9 +71,11 @@ exports.searchAll = async (req, res) => {
 
     const { take, skip, limit, offset } = getPagination(req);
 
+    const postWhere = { ...buildSearchWhere(SEARCH_FIELDS.post, query), visibility: { not: 'course' } };
+
     const [posts, courses, skills, series] = await Promise.all([
       prisma.post.findMany({
-        where: buildSearchWhere(SEARCH_FIELDS.post, query),
+        where: postWhere,
         take,
         skip,
       }),
@@ -110,8 +112,11 @@ async function searchModel(req, res, modelName, { newest = false } = {}) {
     const query = normalizeQuery(req.query.q);
     const fields = SEARCH_FIELDS[modelName];
 
+    const searchWhere = buildSearchWhere(fields, query);
+    if (modelName === 'post') searchWhere.visibility = { not: 'course' };
+    if (modelName === 'course') searchWhere.status = 'published';
     const rows = await prisma[modelName].findMany({
-      where: buildSearchWhere(fields, query),
+      where: searchWhere,
       orderBy: newest ? { createdAt: 'desc' } : { id: 'asc' },
       take,
       skip,
