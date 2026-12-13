@@ -31,7 +31,7 @@ export interface Course {
   description?: string
   imageUrl?: string
   completionPercentage?: number
-  status?: ProgressStatus
+  status?: ProgressStatus | 'draft' | 'published'
   steps?: CourseStepDetail[]
   skillTree?: CourseSkillTree | null
   progress?: CourseProgressDetail | null

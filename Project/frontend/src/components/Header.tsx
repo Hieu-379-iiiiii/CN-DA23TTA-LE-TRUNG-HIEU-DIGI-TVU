@@ -17,12 +17,6 @@ export default function Header({ avatarUrl }: HeaderProps) {
   const location = useLocation()
 
   useEffect(() => {
-    const token = localStorage.getItem('auth_token')
-    if (!token) {
-      setCurrentUser(null)
-      return
-    }
-
     apiRequest<{ data: User }>('/api/users/me')
       .then(response => setCurrentUser(response.data))
       .catch(() => {
@@ -30,23 +24,6 @@ export default function Header({ avatarUrl }: HeaderProps) {
         setCurrentUser(null)
       })
   }, [location.pathname])
-
-  useEffect(() => {
-    setMenuOpen(false)
-  }, [location.pathname, location.search])
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search)
-    const routeQuery = params.get('q') || ''
-
-    if (location.pathname === '/search' && routeQuery) {
-      setQuery(routeQuery)
-      setSearchOpen(true)
-    } else {
-      setSearchOpen(false)
-      setQuery('')
-    }
-  }, [location.pathname, location.search])
 
   const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
       event.preventDefault()

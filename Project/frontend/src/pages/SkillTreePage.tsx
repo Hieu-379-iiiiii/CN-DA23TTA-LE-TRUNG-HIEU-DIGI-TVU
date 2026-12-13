@@ -104,13 +104,8 @@ export default function SkillTreePage() {
   }, []);
 
   useEffect(() => {
-    if (!treeId) {
-      setTree(null);
-      setSelected(null);
-      return;
-    }
+    if (!treeId) return;
 
-    setSelected(null);
     apiRequest<{ data: TreeItem }>(`/api/skill-trees/${treeId}`)
       .then(({ data }) => {
         setTree(data);

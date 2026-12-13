@@ -48,7 +48,7 @@ export default function TestPage() {
         } catch { /* attempt can start with no saved answers */ }
       }
     }).catch(loadError => setError(loadError instanceof Error ? loadError.message : 'Không thể mở bài kiểm tra')).finally(() => setLoading(false))
-  }, [testId])
+  }, [testId, courseId])
 
   if (loading) return <section className="detail-state"><h1>Đang tải bài kiểm tra...</h1></section>
   if (error) return <section className="detail-state"><h1>{error}</h1><button type="button" onClick={() => navigate(-1)}>← Quay lại</button></section>

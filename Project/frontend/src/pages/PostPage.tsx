@@ -15,9 +15,6 @@ export default function PostPage() {
   useEffect(() => {
     if (!postId) return
 
-    setLoading(true)
-    setError('')
-
     apiRequest<{ data: Post }>(`/api/posts/${postId}`)
       .then(response => setPost(response.data))
       .catch(loadError => setError(loadError instanceof Error ? loadError.message : 'Không thể tải bài viết'))

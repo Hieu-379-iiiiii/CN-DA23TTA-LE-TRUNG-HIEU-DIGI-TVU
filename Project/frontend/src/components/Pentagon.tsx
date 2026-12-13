@@ -23,20 +23,28 @@ export default function Pentagon() {
   const navigate = useNavigate()
   const [active, setActive] = useState(1)
   const [currentUser, setCurrentUser] = useState<User | null>(null)
-  const [checkingUser, setCheckingUser] = useState(Boolean(localStorage.getItem('auth_token')))
+  const [checkingUser, setCheckingUser] = useState(() => Boolean(localStorage.getItem('auth_token')))
 
   useEffect(() => {
     const token = localStorage.getItem('auth_token')
-    if (!token) {
-      setCurrentUser(null)
-      setCheckingUser(false)
-      return
-    }
+    if (!token) return // checkingUser is already false
+
+    let isMounted = true
 
     apiRequest<{ data: User }>('/api/users/me')
-      .then(response => setCurrentUser(response.data))
-      .catch(() => setCurrentUser(null))
-      .finally(() => setCheckingUser(false))
+      .then((response) => {
+        if (isMounted) setCurrentUser(response.data)
+      })
+      .catch(() => {
+        if (isMounted) setCurrentUser(null)
+      })
+      .finally(() => {
+        if (isMounted) setCheckingUser(false)
+      })
+
+    return () => {
+      isMounted = false
+    }
   }, [])
 
   const selectedSector = sectorNames.find((sector) => sector.id === active) ?? sectorNames[0]

@@ -18,9 +18,6 @@ export default function SeriesPostPage() {
   useEffect(() => {
     if (!seriesId || !postId) return
 
-    setLoading(true)
-    setError('')
-
     Promise.all([
       apiRequest<{ data: Post }>(`/api/posts/${postId}`),
       apiRequest<{ data: Series }>(`/api/series/${seriesId}`),

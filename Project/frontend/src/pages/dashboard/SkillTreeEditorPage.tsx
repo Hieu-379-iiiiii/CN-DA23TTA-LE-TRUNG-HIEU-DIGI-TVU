@@ -83,8 +83,7 @@ export default function SkillTreeEditorPage() {
   const panelRef = useRef<HTMLElement | null>(null);
   const suppressClickRef = useRef(false);
 
-  async function loadTree(id: string) {
-    const { data } = await apiRequest<{ data: Tree }>(`/api/skill-trees/${id}`);
+  function applyTreeData(data: Tree) {
     setTree(data);
     setTitle(data.title);
     setDescription(data.description || '');
@@ -93,27 +92,57 @@ export default function SkillTreeEditorPage() {
     setSelected(prev =>
       prev ? data.nodes.find(node => node.id === prev.id) ?? null : null
     );
+  }
+
+  async function loadTree(id: string) {
+    const { data } = await apiRequest<{ data: Tree }>(`/api/skill-trees/${id}`);
+    applyTreeData(data);
     return data;
   }
 
   useEffect(() => {
+    let ignore = false;
+
     Promise.all([
       apiRequest<{ data: Skill[] }>('/api/skills?limit=100'),
       apiRequest<{ data: Post[] }>('/api/posts?limit=100'),
       apiRequest<{ data: Test[] }>('/api/tests?limit=100'),
     ])
       .then(([skillsRes, postsRes, testsRes]) => {
+        if (ignore) return;
         setSkills(skillsRes.data);
         setPosts(postsRes.data);
         setTests(testsRes.data);
       })
       .catch(() => undefined);
 
-    if (treeId) {
-      loadTree(treeId).catch(err =>
-        setError(err instanceof Error ? err.message : 'Không thể tải')
-      );
-    }
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!treeId) return;
+    let ignore = false;
+
+    (async () => {
+      try {
+        const { data } = await apiRequest<{ data: Tree }>(
+          `/api/skill-trees/${treeId}`
+        );
+        if (!ignore) {
+          applyTreeData(data);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err instanceof Error ? err.message : 'Không thể tải');
+        }
+      }
+    })();
+
+    return () => {
+      ignore = true;
+    };
   }, [treeId]);
 
   useEffect(() => {

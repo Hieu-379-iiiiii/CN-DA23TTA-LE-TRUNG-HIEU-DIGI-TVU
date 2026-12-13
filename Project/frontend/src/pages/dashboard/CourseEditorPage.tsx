@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from '../../api'
 import ImageUploader from '../../components/ImageUploader'
-import type { Course, Post, Test, User } from '../../types/database'
+import type { Course, CourseSectionDetail, Post, Test, User } from '../../types/database'
 import './CourseEditorPage.css'
 
 type ItemDraft = { stepType: 'post' | 'test'; postId?: string; testId?: string }
@@ -36,22 +36,22 @@ export default function CourseEditorPage() {
 
   useEffect(() => {
     if (isNew) return
-    apiRequest<{ data: Course & { sections?: any[] } }>(`/api/courses/${courseId}`)
+    apiRequest<{ data: Course }>(`/api/courses/${courseId}`)
       .then(response => {
         const data = response.data
         setTitle(data.title || '')
         setSlug(data.slug || '')
         setDescription(data.description || '')
         setImageUrl(data.imageUrl || '/images/post_placeholder.jpg')
-        setStatus((data as any).status || 'draft')
-        setAccessMode((data as any).accessMode || 'sequential')
-        setSections((data.sections || []).map((section: any) => ({
+        setStatus(data.status === 'published' ? 'published' : 'draft')
+        setAccessMode(data.accessMode || 'sequential')
+        setSections((data.sections || []).map((section: CourseSectionDetail) => ({
           id: section.id,
           title: section.title,
           description: section.description || '',
           items: (section.items || [])
-            .filter((item: any) => item.stepType === 'post' || item.stepType === 'test')
-            .map((item: any) => ({ stepType: item.stepType, postId: item.postId, testId: item.testId })),
+            .filter(item => item.stepType === 'post' || item.stepType === 'test')
+            .map(item => ({ stepType: item.stepType, postId: item.postId, testId: item.testId })),
         })))
       })
       .catch((loadError: unknown) => {

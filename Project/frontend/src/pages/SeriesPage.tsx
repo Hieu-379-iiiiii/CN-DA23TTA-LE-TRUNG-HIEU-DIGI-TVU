@@ -15,7 +15,6 @@ export default function SeriesPage() {
   useEffect(() => {
     if (!seriesId) return
 
-    setLoading(true)
     Promise.all([
       apiRequest<{ data: Series }>(`/api/series/${seriesId}`),
       apiRequest<{ data: SeriesPost[] }>('/api/series-posts?limit=100'),
