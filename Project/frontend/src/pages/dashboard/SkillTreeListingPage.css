@@ -1,0 +1,152 @@
+.skill-tree-listing-page {
+  min-height: calc(100vh - 72px);
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  background: #f4f7fb
+}
+
+.skill-tree-listing-sidebar {
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+  padding: 24px
+}
+
+.skill-tree-listing-sidebar button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0
+}
+
+.skill-tree-listing-sidebar h2 {
+  margin: 28px 0 8px
+}
+
+.skill-tree-listing-sidebar p {
+  color: #64748b;
+  line-height: 1.6
+}
+
+.skill-tree-listing-main {
+  padding: 32px;
+  min-width: 0
+}
+
+.skill-tree-listing-main>header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px
+}
+
+.skill-tree-listing-main>header span {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800
+}
+
+.skill-tree-listing-main>header h1 {
+  margin: 4px 0
+}
+
+.skill-tree-add {
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  padding: 11px 16px;
+  font-weight: 800;
+  cursor: pointer
+}
+
+.skill-tree-listing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px
+}
+
+.skill-tree-listing-grid article {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 220px
+}
+
+.skill-tree-listing-grid article>div {
+  padding: 22px
+}
+
+.skill-tree-card-label {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800
+}
+
+.skill-tree-listing-grid h2 {
+  margin: 10px 0 8px
+}
+
+.skill-tree-listing-grid p {
+  color: #64748b;
+  line-height: 1.55
+}
+
+.skill-tree-listing-grid small {
+  color: #94a3b8
+}
+
+.skill-tree-listing-grid footer {
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 16px;
+  display: flex;
+  gap: 8px
+}
+
+.skill-tree-listing-grid footer button {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  padding: 8px 10px;
+  cursor: pointer
+}
+
+.skill-tree-listing-grid footer button.danger {
+  margin-left: auto;
+  border-color: #fecaca;
+  color: #dc2626
+}
+
+.skill-tree-listing-error {
+  color: #dc2626
+}
+
+.skill-tree-listing-empty {
+  grid-column: 1/-1;
+  color: #64748b;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px
+}
+
+@media(max-width:900px) {
+  .skill-tree-listing-page {
+    grid-template-columns: 1fr
+  }
+
+  .skill-tree-listing-sidebar {
+    display: none
+  }
+
+  .skill-tree-listing-grid {
+    grid-template-columns: 1fr
+  }
+
+  .skill-tree-listing-main {
+    padding: 20px
+  }
+}

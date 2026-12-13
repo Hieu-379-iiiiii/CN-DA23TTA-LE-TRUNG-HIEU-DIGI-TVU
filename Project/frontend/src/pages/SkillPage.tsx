@@ -31,7 +31,7 @@ export default function SkillPage() {
   ] : [0, 0, 0, 0, 0]
   const colors = ['#3b82f6','#f59e0b','#10b981','#eab308','#f43f5e']
   return <>
-    <section className="page-heading"><div><span className="eyebrow">Personal Competence</span><h1>My Skills</h1><p>Track the competencies earned from lessons and assessments.</p></div></section>
+    <section className="page-heading"><div><h1>My Skills</h1><p>Track the competencies earned from lessons and assessments.</p></div></section>
     <section className="panel personal-skills-panel"><div className="panel-heading"><div><h2>Your Digital Competence</h2><p>Five areas from the DIGCOMP schema</p></div></div>
       <div className="personal-skills-grid">{skills.map((skill, index) => <article className={`personal-skill-card ${skill.id === skillId ? 'selected' : ''}`} key={skill.id}>
         <div className="skill-card-heading"><span style={{ background: colors[index] }}>0{index + 1}</span><strong>Level {scores[index] >= 80 ? 4 : 3}</strong></div>

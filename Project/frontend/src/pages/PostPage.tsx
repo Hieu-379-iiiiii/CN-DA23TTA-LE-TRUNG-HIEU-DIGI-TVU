@@ -27,11 +27,10 @@ export default function PostPage() {
   async function completeAndNext() {
     if (!post?.courseContext) return
     try {
-      const response = await apiRequest<{data:{nextItem?:{stepType:string;postId?:string;seriesId?:string;testId?:string}|null}}>(`/api/courses/${post.courseContext.courseId}/items/${post.courseContext.stepId}/complete`, { method:'POST', body:'{}' })
+      const response = await apiRequest<{data:{nextItem?:{stepType:'post'|'test';postId?:string;testId?:string}|null}}>(`/api/courses/${post.courseContext.courseId}/items/${post.courseContext.stepId}/complete`, { method:'POST', body:'{}' })
       const next=response.data.nextItem
       if (!next) { navigate(`/course/${post.courseContext.courseId}`); return }
       if (next.stepType==='post'&&next.postId) navigate(`/post/${next.postId}`)
-      else if (next.stepType==='series'&&next.seriesId) navigate(`/series/${next.seriesId}`)
       else if (next.stepType==='test'&&next.testId) navigate(`/test/${next.testId}?courseId=${post.courseContext.courseId}`)
     } catch (completeError) { setError(completeError instanceof Error?completeError.message:'Không thể hoàn thành bài học') }
   }
@@ -52,7 +51,6 @@ export default function PostPage() {
       {post.imageUrl && <img className="post-cover" src={post.imageUrl} alt={post.title} />}
 
       <header className="post-detail-header">
-        <span className="eyebrow">Bài viết</span>
         <h1>{post.title}</h1>
         {post.createdAt && <time>{new Date(post.createdAt).toLocaleDateString('vi-VN')}</time>}
       </header>
@@ -64,9 +62,11 @@ export default function PostPage() {
       {post.courseContext && (
         <div className="post-course-context">
           <span>Khóa học: {post.courseContext.courseTitle}</span>
-          <button type="button" onClick={completeAndNext}>
+          <div>
+            <button type="button" onClick={completeAndNext}>
             {post.courseContext.nextItem ? 'Hoàn thành và tiếp theo' : 'Hoàn thành bài học'}
           </button>
+          </div>
         </div>
       )}
     </article>

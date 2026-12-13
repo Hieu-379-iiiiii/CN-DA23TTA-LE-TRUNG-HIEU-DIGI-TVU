@@ -27,6 +27,7 @@ const search = require('./controllers/search_controller');
 const prisma = require('./lib/prisma');
 const { authenticate, requireAdmin } = require('./middleware/auth');
 const testAttempts = require('./routes/test_attempts');
+const skillTreeConnections = require('./routes/skill_tree_connections');
 
 const app = express();
 
@@ -67,10 +68,11 @@ app.use('/api/user-step-progress', userStepProgress);
 app.use('/api/user-course-progress', userCourseProgress);
 app.use('/api/uploads', uploads);
 app.use('/api/test-attempts', testAttempts);
+app.use('/api/skill-tree-connections', skillTreeConnections);
 
 app.get('/api/dashboard/stats', authenticate, requireAdmin, async (req, res, next) => {
   try {
-    const [users, posts, courses, skills, tags, series, tests] = await Promise.all([
+    const [users, posts, courses, skills, tags, series, tests, skillTrees] = await Promise.all([
       prisma.user.count(),
       prisma.post.count(),
       prisma.course.count(),
@@ -78,10 +80,11 @@ app.get('/api/dashboard/stats', authenticate, requireAdmin, async (req, res, nex
       prisma.tag.count(),
       prisma.series.count(),
       prisma.test.count(),
+      prisma.skillTree.count(),
     ]);
     res.json({
       success: true,
-      data: { users, posts, courses, skills, tags, series, tests },
+      data: { users, posts, courses, skills, tags, series, tests, skillTrees },
     });
   } catch (error) {
     next(error);

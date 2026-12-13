@@ -135,6 +135,12 @@ export default function Header({ avatarUrl }: HeaderProps) {
           >
             Kỹ năng
           </NavLink>
+          <NavLink
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            to="/skill-tree"
+          >
+            Cây kỹ năng
+          </NavLink>
         </nav>
 
         <div className="header-actions">

@@ -56,7 +56,6 @@ export default function CoursePage() {
         <button type="button" className="course-back" onClick={() => navigate('/course')}>← Tất cả khóa học</button>
         <section className="course-detail-hero">
           <div>
-            <span className="eyebrow">{selectedCourse.slug}</span>
             <h1>{selectedCourse.title}</h1>
             <p>{selectedCourse.description || 'Khóa học kỹ năng số.'}</p>
             <div className="course-detail-progress">
@@ -71,7 +70,7 @@ export default function CoursePage() {
           <div className="panel-heading"><div><h2>Nội dung khóa học</h2><p>{selectedCourse.completedItemCount || 0}/{selectedCourse.totalItemCount || 0} bài đã hoàn thành</p></div></div>
           <div className="course-lessons">
             {!selectedCourse.sections?.length && <p className="course-empty">Khóa học chưa có bài học.</p>}
-            {selectedCourse.sections?.map(section => <div key={section.id} className="course-section"><h3>{section.title}</h3>{section.description&&<p>{section.description}</p>}{section.items.map(step=><article className={`course-lesson ${step.completed?'completed':''} ${step.unlocked===false?'locked':''}`} key={step.id}><span className="lesson-number">{step.stepNumber+1}</span><button type="button" className="lesson-link" disabled={step.unlocked===false} onClick={()=>{if(step.stepType==='post'&&step.postId)navigate(`/post/${step.postId}`);else if(step.stepType==='series'&&step.seriesId)navigate(`/series/${step.seriesId}`);else if(step.stepType==='test'&&step.testId)navigate(`/test/${step.testId}?courseId=${selectedCourse.id}`)}}><strong>{step.title}</strong><p>{step.stepType==='post'?'Bài viết':step.stepType==='series'?'Chuỗi bài':'Bài kiểm tra'} · {step.completed?'Đã hoàn thành':step.unlocked===false?'Bị khóa':'Có thể truy cập'}</p></button><span className="lesson-type">{step.completed?'✓':step.unlocked===false?'🔒':step.stepType}</span></article>)}</div>)}
+            {selectedCourse.sections?.map(section => <div key={section.id} className="course-section"><h3>{section.title}</h3>{section.description&&<p>{section.description}</p>}{section.items.map(step=><article className={`course-lesson ${step.completed?'completed':''} ${step.unlocked===false?'locked':''}`} key={step.id}><span className="lesson-number">{step.stepNumber+1}</span><button type="button" className="lesson-link" disabled={step.unlocked===false} onClick={()=>{if(step.stepType==='post'&&step.postId)navigate(`/post/${step.postId}`);else if(step.stepType==='test'&&step.testId)navigate(`/test/${step.testId}?courseId=${selectedCourse.id}`)}}><strong>{step.title}</strong><p>{step.stepType==='post'?'Bài viết':'Bài kiểm tra'} · {step.completed?'Đã hoàn thành':step.unlocked===false?'Bị khóa':'Có thể truy cập'}</p></button><span className="lesson-type">{step.completed?'✓':step.unlocked===false?'🔒':step.stepType}</span></article>)}</div>)}
           </div>
         </section>
 
@@ -88,7 +87,7 @@ export default function CoursePage() {
 
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#f43f5e']
   return <>
-    <section className="page-heading"><div><span className="eyebrow">Learning Library</span><h1>My Courses</h1><p>Continue active learning paths and course assessments.</p></div></section>
+    <section className="page-heading"><div><h1>My Courses</h1><p>Continue active learning paths and course assessments.</p></div></section>
     <section className="panel course-library">
       <div className="course-toolbar">
         <div><h2>Active courses</h2><p>Sorted by recent activity</p></div>

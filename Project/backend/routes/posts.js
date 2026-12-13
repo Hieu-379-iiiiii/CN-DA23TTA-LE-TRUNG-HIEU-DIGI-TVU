@@ -28,7 +28,7 @@ router.get('/:id', optionalAuthenticate, async (req,res,next)=>{
         for(const candidate of items){if(candidate.id===step.id)break;if(!done.has(candidate.id))return res.status(403).json({success:false,message:'This post is locked'});}
       } else if(step.course.accessMode==='sequential'&&!req.user?.sub){return res.status(401).json({success:false,message:'Authentication required for sequential course'});}
       const context={courseId:step.courseId,courseTitle:step.course.title,sectionId:step.sectionId,stepId:step.id};
-      const siblings=await prisma.courseStep.findMany({where:{courseId:step.courseId},orderBy:{stepNumber:'asc'},select:{id:true,stepType:true,postId:true,seriesId:true,testId:true,stepNumber:true}});
+      const siblings=await prisma.courseStep.findMany({where:{courseId:step.courseId},orderBy:{stepNumber:'asc'},select:{id:true,stepType:true,postId:true,testId:true,stepNumber:true}});
       const index=siblings.findIndex(item=>item.id===step.id);
       return res.json({success:true,data:{...flattenPost(post),courseContext:{...context,previousItem:index>0?siblings[index-1]:null,nextItem:index<siblings.length-1?siblings[index+1]:null}}});
     }

@@ -46,49 +46,129 @@ router.get('/:id/attempts', authenticate, async (req, res, next) => {
 
 router.post('/:id/start', authenticate, async (req, res, next) => {
   try {
-    const test = await prisma.test.findUnique({ where: { id: req.params.id }, include: { questions: { orderBy: { position: 'asc' } }, courseLinks: true } });
+    const test = await prisma.test.findUnique({
+      where: { id: req.params.id },
+      include: { questions: { orderBy: { position: 'asc' } }, courseLinks: true },
+    });
     if (!test) return res.status(404).json({ success: false, message: 'Test not found' });
 
     const courseId = req.body?.courseId;
     if (courseId) {
       const course = await prisma.course.findUnique({ where: { id: courseId } });
       if (!course) return res.status(404).json({ success: false, message: 'Course not found' });
-      if (course.status !== 'published' && req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Course is not published' });
-      const ownsTest = await prisma.courseTest.findUnique({ where: { courseId_testId: { courseId, testId: test.id } } });
+      if (course.status !== 'published' && req.user.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'Course is not published' });
+      }
+      const ownsTest = await prisma.courseTest.findUnique({
+        where: { courseId_testId: { courseId, testId: test.id } },
+      });
       if (!ownsTest) return res.status(403).json({ success: false, message: 'Test does not belong to this course' });
       const step = await prisma.courseStep.findFirst({ where: { courseId, testId: test.id } });
       if (!step) return res.status(403).json({ success: false, message: 'Test is not in this course structure' });
       if (course.accessMode === 'sequential') {
         const items = await prisma.courseStep.findMany({ where: { courseId }, orderBy: { stepNumber: 'asc' } });
-        const completed = await prisma.userStepProgress.findMany({ where: { userId: req.user.sub, courseStep: { courseId }, status: 'completed' } });
+        const completed = await prisma.userStepProgress.findMany({
+          where: { userId: req.user.sub, courseStep: { courseId }, status: 'completed' },
+        });
         const done = new Set(completed.map(row => row.courseStepId));
         for (const candidate of items) {
           if (candidate.id === step.id) break;
-          if (!done.has(candidate.id)) return res.status(403).json({ success: false, message: 'This test is locked' });
+          if (!done.has(candidate.id)) {
+            return res.status(403).json({ success: false, message: 'This test is locked' });
+          }
         }
       }
     }
 
-    const existing = await prisma.testAttempt.findFirst({ where: { testId: test.id, userId: req.user.sub, status: 'in_progress' }, orderBy: { startedAt: 'desc' } });
-    if (existing) return res.json({ success: true, data: existing, resumed: true });
-    if (test.retakePolicy === 'one_attempt') {
-      const prior = await prisma.testAttempt.findFirst({ where: { testId: test.id, userId: req.user.sub, status: 'submitted' } });
-      if (prior) return res.status(403).json({ success: false, message: 'This test allows only one attempt' });
-    }
-    if (test.retakePolicy === 'cooldown') {
-      const latest = await prisma.testAttempt.findFirst({ where: { testId: test.id, userId: req.user.sub, status: 'submitted' }, orderBy: { submittedAt: 'desc' } });
-      if (latest?.submittedAt) {
-        const availableAt = new Date(latest.submittedAt.getTime() + test.cooldownMinutes * 60 * 1000);
-        if (Date.now() < availableAt.getTime()) return res.status(429).json({ success: false, message: `Retake available at ${availableAt.toISOString()}`, availableAt });
+    const randomizedIds = test.questions.map(question => question.id);
+    if (test.randomizeQuestions) {
+      for (let i = randomizedIds.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [randomizedIds[i], randomizedIds[j]] = [randomizedIds[j], randomizedIds[i]];
       }
     }
 
-    const aggregate = await prisma.testAttempt.aggregate({ where: { testId: test.id, userId: req.user.sub }, _max: { attemptNumber: true } });
-    const randomizedIds = test.questions.map(question => question.id);
-    if (test.randomizeQuestions) for (let i = randomizedIds.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [randomizedIds[i], randomizedIds[j]] = [randomizedIds[j], randomizedIds[i]]; }
-    const attempt = await prisma.testAttempt.create({ data: { testId: test.id, userId: req.user.sub, attemptNumber: (aggregate._max.attemptNumber || 0) + 1, randomizedQuestionIds: randomizedIds } });
-    res.status(201).json({ success: true, data: attempt });
-  } catch (error) { next(error); }
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.testAttempt.findFirst({
+        where: { testId: test.id, userId: req.user.sub, status: 'in_progress' },
+        orderBy: { startedAt: 'desc' },
+      });
+      if (existing) {
+        return { attempt: existing, resumed: true, blocked: null };
+      }
+
+      if (test.retakePolicy === 'one_attempt') {
+        const prior = await tx.testAttempt.findFirst({
+          where: { testId: test.id, userId: req.user.sub, status: 'submitted' },
+        });
+        if (prior) {
+          return {
+            blocked: { status: 403, body: { success: false, message: 'This test allows only one attempt' } },
+          };
+        }
+      }
+
+      if (test.retakePolicy === 'cooldown') {
+        const latest = await tx.testAttempt.findFirst({
+          where: { testId: test.id, userId: req.user.sub, status: 'submitted' },
+          orderBy: { submittedAt: 'desc' },
+        });
+        if (latest?.submittedAt) {
+          const availableAt = new Date(latest.submittedAt.getTime() + test.cooldownMinutes * 60 * 1000);
+          if (Date.now() < availableAt.getTime()) {
+            return {
+              blocked: {
+                status: 429,
+                body: {
+                  success: false,
+                  message: `Retake available at ${availableAt.toISOString()}`,
+                  availableAt,
+                },
+              },
+            };
+          }
+        }
+      }
+
+      const aggregate = await tx.testAttempt.aggregate({
+        where: { testId: test.id, userId: req.user.sub },
+        _max: { attemptNumber: true },
+      });
+
+      const created = await tx.testAttempt.create({
+        data: {
+          testId: test.id,
+          userId: req.user.sub,
+          attemptNumber: (aggregate._max.attemptNumber ?? 0) + 1,
+          status: 'in_progress',
+          randomizedQuestionIds: randomizedIds,
+        },
+      });
+
+      return { attempt: created, resumed: false, blocked: null };
+    });
+
+    if (result.blocked) {
+      return res.status(result.blocked.status).json(result.blocked.body);
+    }
+
+    if (result.resumed) {
+      return res.json({ success: true, data: result.attempt, resumed: true });
+    }
+
+    return res.status(201).json({ success: true, data: result.attempt });
+  } catch (error) {
+    if (error?.code === 'P2002') {
+      const existing = await prisma.testAttempt.findFirst({
+        where: { testId: req.params.id, userId: req.user.sub, status: 'in_progress' },
+        orderBy: { startedAt: 'desc' },
+      });
+      if (existing) {
+        return res.json({ success: true, data: existing, resumed: true });
+      }
+    }
+    next(error);
+  }
 });
 
 router.get('/:id', async (req, res, next) => {

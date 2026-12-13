@@ -23,7 +23,7 @@ async function uniqueCourseSlug(title, excludeId) {
 }
 
 function resolveItem(step) {
-  const resource = step.post || step.series || step.test;
+  const resource = step.post || step.test;
   return {
     id: step.id,
     courseId: step.courseId,
@@ -31,9 +31,8 @@ function resolveItem(step) {
     stepNumber: step.stepNumber,
     stepType: step.stepType,
     postId: step.postId,
-    seriesId: step.seriesId,
     testId: step.testId,
-    title: resource?.title || (step.stepType === 'post' ? 'Bài học' : step.stepType === 'series' ? 'Chuỗi bài học' : 'Bài kiểm tra'),
+    title: resource?.title || (step.stepType === 'post' ? 'Bài học' : 'Bài kiểm tra'),
   };
 }
 
@@ -49,7 +48,7 @@ async function loadStructure(courseId) {
     include: {
       sections: {
         orderBy: { position: 'asc' },
-        include: { items: { orderBy: { stepNumber: 'asc' }, include: { post: true, series: true, test: { include: { questions: { include: { options: true } } } } } } },
+        include: { items: { orderBy: { stepNumber: 'asc' }, include: { post: true, test: { include: { questions: { include: { options: true } } } } } } },
       },
       testLinks: { include: { test: { include: { questions: { include: { options: true } } } } } },
     },
@@ -160,11 +159,10 @@ async function saveStructure(tx, courseId, sections, testIds) {
     const section = await tx.courseSection.create({ data: { courseId, title: String(source.title || `Section ${sectionIndex + 1}`).slice(0, 255), description: source.description || null, position: sectionIndex } });
     for (let itemIndex = 0; itemIndex < (source.items || []).length; itemIndex++) {
       const item = source.items[itemIndex];
-      const stepType = ['post', 'series', 'test'].includes(item.stepType) ? item.stepType : null;
+      const stepType = ['post', 'test'].includes(item.stepType) ? item.stepType : null;
       if (!stepType) continue;
       const data = { courseId, sectionId: section.id, stepNumber: globalPosition++, stepType };
       if (stepType === 'post') data.postId = item.postId;
-      if (stepType === 'series') data.seriesId = item.seriesId;
       if (stepType === 'test') data.testId = item.testId;
       const step = await tx.courseStep.create({ data });
       if (stepType === 'post' && item.postId) {

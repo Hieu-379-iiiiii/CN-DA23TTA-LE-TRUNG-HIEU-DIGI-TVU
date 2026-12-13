@@ -1,0 +1,257 @@
+.skill-editor {
+  height: calc(100vh - 72px);
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  background: #f8fafc
+}
+
+.skill-editor:has(.editor-node-panel) {
+  grid-template-columns: 220px minmax(0, 1fr) 300px
+}
+
+.editor-info,
+.editor-node-panel {
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+  padding: 18px;
+  overflow: auto
+}
+
+.editor-node-panel {
+  border-right: 0;
+  border-left: 1px solid #e2e8f0
+}
+
+.editor-info h1 {
+  font-size: 20px
+}
+
+.editor-info label,
+.editor-node-panel label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 12px 0
+}
+
+.editor-info input,
+.editor-info textarea,
+.editor-node-panel input,
+.editor-node-panel select {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px
+}
+
+.editor-info textarea {
+  min-height: 90px
+}
+
+.skill-check {
+  display: flex !important;
+  grid-template-columns: none;
+  align-items: center;
+  gap: 7px !important
+}
+
+.skill-check input {
+  width: auto
+}
+
+.editor-save,
+.editor-node-actions button {
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  padding: 9px 12px;
+  font-weight: 800;
+  cursor: pointer
+}
+
+.editor-error {
+  color: #dc2626;
+  font-size: 12px
+}
+
+.editor-main {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 58px minmax(0, 1fr)
+}
+
+.editor-toolbar {
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  height: 58px;
+  padding: 0 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center
+}
+
+.editor-toolbar div {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+
+.editor-toolbar span {
+  color: #64748b;
+  font-size: 11px
+}
+
+.editor-toolbar button {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 9px;
+  cursor: pointer
+}
+
+.editor-toolbar button.active {
+  background: #2563eb;
+  color: #fff
+}
+
+.editor-canvas {
+  position: relative;
+  overflow: hidden;
+  background-color: #f8fafc;
+  background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+  background-size: 24px 24px;
+  touch-action: none
+}
+
+.editor-world {
+  position: absolute;
+  width: 0;
+  height: 0;
+  left: 50%;
+  top: 50%;
+  transform-origin: 0 0
+}
+
+.editor-edges {
+  position: absolute;
+  left: -1200px;
+  top: -800px;
+  width: 2400px;
+  height: 1600px;
+  overflow: visible
+}
+
+.editor-edges path {
+  fill: none;
+  stroke: #64748b;
+  stroke-width: 3
+}
+
+.editor-edges circle {
+  fill: #ef4444;
+  cursor: pointer
+}
+
+.editor-node {
+  position: absolute;
+  width: 220px;
+  height: 82px;
+  border: 2px solid #94a3b8;
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px;
+  text-align: left;
+  cursor: grab
+}
+
+.editor-node.selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, .12)
+}
+
+.editor-node strong,
+.editor-node small {
+  display: block
+}
+
+.editor-node small {
+  color: #64748b
+}
+
+.node-close {
+  float: right;
+  border: 0;
+  background: transparent;
+  font-size: 22px
+}
+
+.editor-content-list {
+  display: grid;
+  gap: 7px
+}
+
+.editor-content-list div {
+  display: grid;
+  grid-template-columns: 70px 1fr 28px;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px
+}
+
+.editor-content-list span {
+  font-size: 10px;
+  color: #2563eb
+}
+
+.editor-content-list strong {
+  font-size: 11px
+}
+
+.editor-content-list button {
+  border: 0;
+  background: transparent
+}
+
+.editor-node-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px
+}
+
+.editor-node-actions .danger {
+  background: #fff;
+  border: 1px solid #dc2626;
+  color: #dc2626
+}
+
+@media(max-width:900px) {
+  .skill-editor {
+    grid-template-columns: 190px minmax(0, 1fr)
+  }
+
+  .editor-node-panel {
+    position: fixed;
+    right: 0;
+    top: 72px;
+    width: 300px;
+    height: calc(100vh - 72px);
+    z-index: 20
+  }
+}
+
+@media(max-width:620px) {
+  .skill-editor {
+    grid-template-columns: 1fr
+  }
+
+  .editor-info {
+    display: none
+  }
+
+  .editor-node-panel {
+    width: 85vw
+  }
+}

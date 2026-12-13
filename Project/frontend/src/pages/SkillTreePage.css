@@ -1,0 +1,372 @@
+.skill-tree-library {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px
+}
+
+.skill-tree-library header {
+  margin-bottom: 24px
+}
+
+.skill-tree-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px
+}
+
+.skill-tree-grid button {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  padding: 18px;
+  text-align: left;
+  color: #0f172a;
+  cursor: pointer
+}
+
+.skill-tree-grid button:hover {
+  border-color: #2563eb
+}
+
+.skill-tree-grid p {
+  color: #64748b
+}
+
+.skill-tree-grid span {
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 800
+}
+
+.skill-tree-viewer {
+  height: calc(100vh - 72px);
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr)
+}
+
+.skill-tree-viewer:has(.node-content-sidebar) {
+  grid-template-columns: 210px minmax(0, 1fr) 280px
+}
+
+.tree-info-sidebar,
+.node-content-sidebar {
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+  padding: 18px;
+  overflow: auto
+}
+
+.node-content-sidebar {
+  border-right: 0;
+  border-left: 1px solid #e2e8f0
+}
+
+.tree-info-sidebar h1 {
+  font-size: 20px
+}
+
+.tree-info-sidebar h3 {
+  margin-top: 22px
+}
+
+.tree-back,
+.node-close {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer
+}
+
+.tree-back {
+  display: block;
+  margin-bottom: 20px
+}
+
+.tree-overall,
+.node-progress-summary {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px
+}
+
+.tree-skill-list {
+  display: grid;
+  gap: 8px
+}
+
+.tree-skill-list div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px
+}
+
+.tree-main {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 58px minmax(0, 1fr)
+}
+
+.tree-canvas-toolbar {
+  height: 58px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px
+}
+
+.tree-canvas-toolbar div {
+  display: grid
+}
+
+.tree-canvas-toolbar span {
+  font-size: 11px;
+  color: #64748b
+}
+
+.tree-canvas-toolbar button {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 10px
+}
+
+.tree-canvas {
+  position: relative;
+  overflow: hidden;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 22px 22px;
+  touch-action: none
+}
+
+.tree-world {
+  position: absolute;
+  width: 0;
+  height: 0;
+  left: 50%;
+  top: 50%;
+  transform-origin: 0 0
+}
+
+.tree-edges {
+  position: absolute;
+  left: -1200px;
+  top: -800px;
+  width: 2400px;
+  height: 1600px;
+  overflow: visible
+}
+
+.tree-edges path {
+  fill: none;
+  stroke: #94a3b8;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round
+}
+
+.skill-node {
+  position: absolute;
+  width: 220px;
+  height: 96px;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, .08);
+  padding: 12px;
+  text-align: left;
+  color: #0f172a;
+  cursor: pointer
+}
+
+.skill-node.in-progress {
+  border-color: #3b82f6
+}
+
+.skill-node.completed {
+  border-color: #10b981;
+  background: #f0fdf4
+}
+
+.skill-node strong,
+.skill-node small {
+  display: block
+}
+
+.skill-node strong {
+  padding-right: 24px
+}
+
+.node-status {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  display: grid;
+  place-items: center
+}
+
+.completed .node-status {
+  background: #10b981;
+  color: #fff
+}
+
+.in-progress .node-status {
+  background: #3b82f6;
+  color: #fff
+}
+
+.node-progress,
+.progress-track {
+  height: 7px;
+  border-radius: 99px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 8px
+}
+
+.node-progress span,
+.progress-track span {
+  height: 100%;
+  display: block;
+  background: #2563eb
+}
+
+.completed .node-progress span {
+  background: #10b981
+}
+
+.node-content-sidebar {
+  padding-top: 24px
+}
+
+.node-close {
+  float: right;
+  font-size: 22px
+}
+
+.node-content-sidebar h2 {
+  margin-top: 12px
+}
+
+.completion-state {
+  color: #64748b
+}
+
+.node-content-list {
+  display: grid;
+  gap: 8px
+}
+
+.node-content-list button {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px;
+  text-align: left;
+  cursor: pointer
+}
+
+.node-content-list button strong,
+.node-content-list button small {
+  display: block
+}
+
+.node-content-list button small {
+  color: #64748b;
+  margin-top: 5px
+}
+
+.node-content-list .post,
+.node-content-list .test {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 99px;
+  padding: 3px 7px;
+  margin-bottom: 6px
+}
+
+.node-content-list .post {
+  background: #dbeafe;
+  color: #1d4ed8
+}
+
+.node-content-list .test {
+  background: #ede9fe;
+  color: #6d28d9
+}
+
+.skill-tree-grid article {
+  position: relative
+}
+
+.skill-tree-grid article>button:first-child {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  padding: 18px;
+  text-align: left;
+  color: #0f172a;
+  cursor: pointer
+}
+
+.skill-tree-grid article .tree-edit-link {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 6px 8px
+}
+
+@media(max-width:900px) {
+  .skill-tree-viewer {
+    grid-template-columns: 170px minmax(0, 1fr)
+  }
+
+  .node-content-sidebar {
+    position: fixed;
+    right: 0;
+    top: 72px;
+    width: 280px;
+    height: calc(100vh - 72px);
+    z-index: 20
+  }
+
+  .skill-tree-grid {
+    grid-template-columns: 1fr 1fr
+  }
+}
+
+@media(max-width:620px) {
+  .skill-tree-viewer {
+    grid-template-columns: 1fr
+  }
+
+  .tree-info-sidebar {
+    display: none
+  }
+
+  .node-content-sidebar {
+    width: 85vw
+  }
+
+  .skill-tree-grid {
+    grid-template-columns: 1fr
+  }
+}
+
+.skill-node.selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, .12), 0 8px 18px rgba(15, 23, 42, .08)
+}

@@ -1,6 +1,7 @@
 const express = require('express');
 const prisma = require('../lib/prisma');
 const { authenticate } = require('../middleware/auth');
+const { recalculateForTest } = require('../lib/skill_progress');
 
 const router = express.Router();
 
@@ -92,6 +93,8 @@ router.post('/:attemptId/submit', async (req, res, next) => {
       where: { id: attempt.id },
       data: { status: 'submitted', submittedAt: new Date(), finalScore: earned, totalPossibleScore: total },
     });
+
+    await recalculateForTest(req.user.sub, attempt.testId);
 
     const courseId = req.body?.courseId;
     if (courseId) {

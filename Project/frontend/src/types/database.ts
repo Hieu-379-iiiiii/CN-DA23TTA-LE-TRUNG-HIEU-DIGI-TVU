@@ -57,8 +57,8 @@ export interface Post {
     courseTitle: string
     sectionId?: string
     stepId: string
-    previousItem?: { stepType: 'post'|'series'|'test'; postId?:string; seriesId?:string; testId?:string } | null
-    nextItem?: { stepType: 'post'|'series'|'test'; postId?:string; seriesId?:string; testId?:string } | null
+    previousItem?: { stepType: 'post'|'test'; postId?:string; testId?:string } | null
+    nextItem?: { stepType: 'post'|'test'; postId?:string; testId?:string } | null
   }
 }
 
@@ -66,9 +66,8 @@ export interface CourseStepDetail {
   id: string
   courseId: string
   stepNumber: number
-  stepType: 'post' | 'test' | 'series'
+  stepType: 'post' | 'test'
   postId?: string
-  seriesId?: string
   testId?: string
   title: string
   unlocked?: boolean
