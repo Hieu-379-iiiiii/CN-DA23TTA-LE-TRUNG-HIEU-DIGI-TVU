@@ -181,12 +181,27 @@ export default function SkillTreeEditorPage() {
   }, [selected]);
 
   async function saveTreeInfo() {
-    if (!treeId) return;
+    if (!treeId || !tree) return;
     try {
       await apiRequest(`/api/skill-trees/${treeId}`, {
         method: 'PUT',
         body: JSON.stringify({ title, description, skillIds: treeSkillIds }),
       });
+
+      for (const node of tree.nodes) {
+        const nodeToSave = selected?.id === node.id ? selected : node;
+        await apiRequest(`/api/skill-tree-nodes/${node.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            title: nodeToSave.title,
+            skillId: nodeToSave.skillId,
+            positionX: nodeToSave.positionX,
+            positionY: nodeToSave.positionY,
+            contents: nodeToSave.contents,
+          }),
+        });
+      }
+
       await loadTree(treeId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể lưu');
@@ -248,7 +263,6 @@ export default function SkillTreeEditorPage() {
 
   async function saveNode() {
     if (!tree || !selected) return;
-    const latestNode = tree.nodes.find(n => n.id === selected.id) ?? selected;
 
     try {
       await apiRequest(`/api/skill-tree-nodes/${selected.id}`, {
@@ -256,8 +270,8 @@ export default function SkillTreeEditorPage() {
         body: JSON.stringify({
           title: selected.title,
           skillId: selected.skillId,
-          positionX: latestNode.positionX,
-          positionY: latestNode.positionY,
+          positionX: selected.positionX,
+          positionY: selected.positionY,
           contents: selected.contents,
         }),
       });
@@ -429,23 +443,6 @@ export default function SkillTreeEditorPage() {
     if (!finishedDrag.moved) return;
 
     suppressClickRef.current = true;
-    if (!tree) return;
-
-    try {
-      await apiRequest(`/api/skill-tree-nodes/${node.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          title: node.title,
-          skillId: node.skillId,
-          positionX: finishedDrag.currentX,
-          positionY: finishedDrag.currentY,
-          contents: node.contents,
-        }),
-      });
-      await loadTree(tree.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu vị trí node');
-    }
   }
 
   function handleNodePointerCancel(e: React.PointerEvent<HTMLButtonElement>) {
@@ -619,7 +616,7 @@ export default function SkillTreeEditorPage() {
         ))}
 
         <button className="editor-save" onClick={saveTreeInfo}>
-          Lưu cây
+          Lưu thay đổi
         </button>
         {error && <p className="editor-error">{error}</p>}
       </aside>

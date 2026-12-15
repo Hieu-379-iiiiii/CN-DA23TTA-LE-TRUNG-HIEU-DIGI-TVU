@@ -102,7 +102,6 @@ export default function UserPage() {
   if (!currentUser) {
     return (
       <section className="panel user-profile user-profile-signin">
-        <span className="eyebrow">Hồ sơ người dùng</span>
         <h1>Vui lòng đăng nhập</h1>
         <p>Đăng nhập để xem hồ sơ và thay đổi ảnh đại diện.</p>
         <button type="button" className="profile-save-button" onClick={() => navigate('/login')}>Đăng nhập</button>
@@ -115,7 +114,6 @@ export default function UserPage() {
       <div className="user-profile-head">
         <img src={currentUser?.avatarUrl || userPlaceholder} alt={currentUser?.name || 'Người dùng'} />
         <div className="user-profile-copy">
-          <span className="eyebrow">Hồ sơ người dùng</span>
           <h1>{currentUser?.name || 'Người dùng'}</h1>
           <p>{currentUser?.email || ''}</p>
         </div>

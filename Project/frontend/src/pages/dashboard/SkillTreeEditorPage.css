@@ -209,10 +209,17 @@
 .editor-content-list strong {
   font-size: 11px
 }
-
 .editor-content-list button {
   border: 0;
   background: transparent
+}
+
+.editor-info button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0
 }
 
 .editor-node-actions {
