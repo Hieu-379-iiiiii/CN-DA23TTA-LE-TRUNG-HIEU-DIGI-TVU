@@ -56,11 +56,15 @@ const entities: Record<Exclude<EntityKey, 'skill_assessments'>, { label: string;
 
 const placeholder = '/images/post_placeholder.jpg'
 
+function isEntityKey(value: string | null): value is EntityKey {
+  return value === 'skill_assessments' || (value !== null && Object.hasOwn(entities, value))
+}
+
 export default function DashboardPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const initial = (params.get('entity') as EntityKey) || 'posts'
-  const [active, setActive] = useState<EntityKey>(entities[initial] ? initial : 'posts')
+  const requestedEntity = params.get('entity')
+  const active: EntityKey = isEntityKey(requestedEntity) ? requestedEntity : 'posts'
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [checking, setChecking] = useState(true)
   const [rows, setRows] = useState<Record<string, unknown>[]>([])
@@ -71,11 +75,6 @@ export default function DashboardPage() {
   const [creating, setCreating] = useState(false)
   const [backupRunning, setBackupRunning] = useState(false)
   const [backupMessage, setBackupMessage] = useState('')
-
-  useEffect(() => {
-    const requested = params.get('entity') as EntityKey | null
-    setActive(requested && (requested === 'skill_assessments' || requested in entities) ? requested : 'posts')
-  }, [params])
 
   useEffect(() => {
     apiRequest<{ data: User }>('/api/users/me').then(({ data }) => setCurrentUser(data)).catch(() => setCurrentUser(null)).finally(() => setChecking(false))
@@ -109,7 +108,6 @@ export default function DashboardPage() {
   }
 
   function selectEntity(entity: EntityKey) {
-    setActive(entity)
     setEditing(null)
     setCreating(false)
     setParams({ entity })
@@ -206,10 +204,10 @@ export default function DashboardPage() {
           ))}
         </section>
 
-        {active === 'skills' ? <SkillsListingPage /> : active === 'skill_trees' ? <SkillTreeListingPage /> : active === 'skill_assessments' ? <SkillAssessmentEditorPage /> : <section className="cms-panel">
+        {active === 'skills' ? <SkillsListingPage /> : active === 'skill_trees' ? <SkillTreeListingPage /> : active === 'skill_assessments' ? <SkillAssessmentEditorPage /> : config && <section className="cms-panel">
           <div className="cms-panel-heading">
             <div><span>Dữ liệu</span><h2>{config.label}</h2></div>
-            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : active === 'skill_trees' ? navigate('/dashboard/skill-trees/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
+            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
           </div>
 
           {error && <p className="cms-error">{error}</p>}
@@ -221,7 +219,7 @@ export default function DashboardPage() {
                   {rows.map(row => (
                     <tr key={String(row.id)}>
                       {config.fields.slice(0, 4).map(field => <td key={field.key}>{String(row[field.key] ?? '—')}</td>)}
-                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : active === 'courses' ? navigate(`/dashboard/course/${String(row.id)}/edit`) : active === 'skill_trees' ? navigate(`/dashboard/skill-trees/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
+                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : active === 'courses' ? navigate(`/dashboard/course/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
                     </tr>
                   ))}
                   {!rows.length && <tr><td colSpan={5} className="cms-empty">Chưa có dữ liệu</td></tr>}

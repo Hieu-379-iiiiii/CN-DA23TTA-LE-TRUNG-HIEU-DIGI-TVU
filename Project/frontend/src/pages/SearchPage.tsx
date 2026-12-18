@@ -19,6 +19,7 @@ export default function SearchPage() {
   const skillParam = params.get('skill') || ''
   const selectedSkills = skillParam.split(',').filter(Boolean)
 
+
   useEffect(() => {
     apiRequest<{ data: Skill[] }>('/api/skills?limit=100')
       .then(response => setSkills(response.data))
@@ -27,6 +28,7 @@ export default function SearchPage() {
 
   useEffect(() => {
     let cancelled = false
+    const activeSkills = skillParam.split(',').filter(Boolean)
 
     async function loadResults() {
       setLoading(true)
@@ -34,10 +36,10 @@ export default function SearchPage() {
       const searchParams = new URLSearchParams({ limit: '100' })
       if (query.trim()) searchParams.set('q', query.trim())
       if (sector) searchParams.set('sector', sector)
-      if (selectedSkills.length) searchParams.set('skill', selectedSkills.join(','))
+      if (activeSkills.length) searchParams.set('skill', activeSkills.join(','))
 
       try {
-        const hasFilter = Boolean(query.trim() || sector || selectedSkills.length)
+        const hasFilter = Boolean(query.trim() || sector || activeSkills.length)
         if (hasFilter) {
           if (selected === 'all') {
             const response = await apiRequest<{ data: { courses: Course[]; posts: Post[] } }>(`/api/search?${searchParams.toString()}`)
