@@ -16,6 +16,7 @@ const publicFields = {
   scoreContentCreation: true,
   scoreSafety: true,
   scoreProblemSolving: true,
+  scoreAi: true,
   createdAt: true,
 };
 
@@ -30,6 +31,7 @@ const userEditableFields = [
   'scoreContentCreation',
   'scoreSafety',
   'scoreProblemSolving',
+  'scoreAi',
 ];
 
 const adminEditableFields = [...userEditableFields, 'role', 'email'];
@@ -198,6 +200,20 @@ exports.updateUser = async (req, res) => {
     for (const key of allowedFields) {
       if (Object.hasOwn(req.body, key)) {
         data[key] = req.body[key];
+      }
+    }
+
+    const scoreKeys = [
+      'scoreInfoData', 'scoreComCollab', 'scoreContentCreation',
+      'scoreSafety', 'scoreProblemSolving', 'scoreAi',
+    ];
+    for (const key of scoreKeys) {
+      if (Object.hasOwn(data, key)) {
+        const score = Number(data[key]);
+        if (!Number.isInteger(score) || score < 0 || score > 100) {
+          return res.status(400).json({ success: false, message: `${key} must be an integer from 0 to 100` });
+        }
+        data[key] = score;
       }
     }
 

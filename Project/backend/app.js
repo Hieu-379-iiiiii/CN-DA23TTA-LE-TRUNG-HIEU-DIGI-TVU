@@ -4,11 +4,15 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
 const cors = require('cors');
+const { spawn } = require('child_process');
+const fs = require('fs/promises');
+const path = require('path');
 
 const users = require('./routes/users');
 const posts = require('./routes/posts');
 const courses = require('./routes/courses');
-const skills = require('./routes/skills');
+const skills = require('./routes/competence_skills');
+const skillAssessments = require('./routes/skill_assessments');
 const tags = require('./routes/tags');
 const series = require('./routes/series');
 const seriesPosts = require('./routes/series_posts');
@@ -52,6 +56,7 @@ app.get('/api/series/newest', search.newestSeries);
 
 app.use('/api/posts', posts);
 app.use('/api/courses', courses);
+app.use('/api/skill-assessments', skillAssessments);
 app.use('/api/skills', skills);
 app.use('/api/tags', tags);
 app.use('/api/series', series);
@@ -87,6 +92,43 @@ app.get('/api/dashboard/stats', authenticate, requireAdmin, async (req, res, nex
       data: { users, posts, courses, skills, tags, series, tests, skillTrees },
     });
   } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/dashboard/backup', authenticate, requireAdmin, async (req, res, next) => {
+  const filename = 'backup.sql';
+  const backupPath = path.join('/backups', filename);
+  const temporaryPath = `${backupPath}.${process.pid}.${Date.now()}.tmp`;
+
+  try {
+    await fs.mkdir('/backups', { recursive: true });
+    await new Promise((resolve, reject) => {
+      const dump = spawn('pg_dump', [
+        '--host', process.env.DB_HOST || 'db',
+        '--port', process.env.DB_PORT || '5432',
+        '--username', process.env.DB_USER,
+        '--dbname', process.env.DB_NAME,
+        '--format=plain',
+        '--no-owner',
+        '--no-acl',
+        '--file', temporaryPath,
+      ], {
+        env: { ...process.env, PGPASSWORD: process.env.DB_PASSWORD || '' },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      let stderr = '';
+      dump.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-4000); });
+      dump.on('error', reject);
+      dump.on('close', code => {
+        if (code === 0) resolve();
+        else reject(new Error(`pg_dump failed with code ${code}: ${stderr}`));
+      });
+    });
+    await fs.rename(temporaryPath, backupPath);
+    res.json({ success: true, data: { filename, createdAt: new Date().toISOString() } });
+  } catch (error) {
+    await fs.rm(temporaryPath, { force: true }).catch(() => undefined);
     next(error);
   }
 });

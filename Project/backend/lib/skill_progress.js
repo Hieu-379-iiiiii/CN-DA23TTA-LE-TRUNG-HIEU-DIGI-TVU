@@ -53,23 +53,59 @@ async function recalculateTreeProgress(userId, treeId) {
     ? Math.round(tree.nodes.reduce((sum, node) => sum + (progressByNode.get(node.id) || 0), 0) / tree.nodes.length)
     : 0;
 
-  const skillIds = new Set([
-    ...tree.skills.map(item => item.skillId),
-    ...tree.nodes.map(node => node.skillId),
-  ]);
-  for (const skillId of skillIds) {
-    const nodes = tree.nodes.filter(node => node.skillId === skillId);
-    const progress = nodes.length
-      ? Math.round(nodes.reduce((sum, node) => sum + (progressByNode.get(node.id) || 0), 0) / nodes.length)
-      : 0;
-    await prisma.userSkillProgress.upsert({
-      where: { userId_skillId: { userId, skillId } },
-      update: { progress },
-      create: { userId, skillId, progress },
-    });
-  }
+  await recalculateUserSkillMastery(userId);
 
   return { treeProgress, completed: tree.nodes.length > 0 && tree.nodes.every(node => progressByNode.get(node.id) === 100) };
+}
+
+async function recalculateUserSkillMastery(userId) {
+  const [skills, nodes, nodeProgress] = await Promise.all([
+    prisma.skill.findMany({ select: { id: true, parentId: true, position: true } }),
+    prisma.skillTreeNode.findMany({ select: { id: true, skillId: true } }),
+    prisma.userSkillTreeNodeProgress.findMany({ where: { userId }, select: { nodeId: true, progress: true } }),
+  ]);
+  const childrenByParent = new Map();
+  for (const skill of skills) {
+    if (!skill.parentId) continue;
+    const children = childrenByParent.get(skill.parentId) || [];
+    children.push(skill.id);
+    childrenByParent.set(skill.parentId, children);
+  }
+  const progressByNode = new Map(nodeProgress.map(row => [row.nodeId, row.progress]));
+  const nodesBySkill = new Map();
+  for (const node of nodes) {
+    const skillNodes = nodesBySkill.get(node.skillId) || [];
+    skillNodes.push(node.id);
+    nodesBySkill.set(node.skillId, skillNodes);
+  }
+  const masteryBySkill = new Map();
+  const calculateMastery = (skillId, visiting = new Set()) => {
+    if (masteryBySkill.has(skillId)) return masteryBySkill.get(skillId);
+    if (visiting.has(skillId)) return 0;
+    const nextVisiting = new Set(visiting).add(skillId);
+    const children = childrenByParent.get(skillId) || [];
+    let mastery = 0;
+    if (children.length) {
+      mastery = Math.round(children.reduce((sum, childId) => sum + calculateMastery(childId, nextVisiting), 0) / children.length);
+    } else {
+      const skillNodes = nodesBySkill.get(skillId) || [];
+      mastery = skillNodes.length
+        ? Math.round(skillNodes.reduce((sum, nodeId) => sum + (progressByNode.get(nodeId) || 0), 0) / skillNodes.length)
+        : 0;
+    }
+    masteryBySkill.set(skillId, mastery);
+    return mastery;
+  };
+
+  for (const skill of skills) calculateMastery(skill.id);
+  await Promise.all(skills.map(skill => {
+    const progress = masteryBySkill.get(skill.id) || 0;
+    return prisma.userSkillProgress.upsert({
+      where: { userId_skillId: { userId, skillId: skill.id } },
+      update: { progress },
+      create: { userId, skillId: skill.id, progress },
+    });
+  }));
 }
 
 async function recalculateForTest(userId, testId) {
