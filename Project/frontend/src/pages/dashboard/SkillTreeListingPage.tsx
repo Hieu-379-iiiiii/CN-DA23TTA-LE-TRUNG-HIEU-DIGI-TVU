@@ -34,13 +34,6 @@ export default function SkillTreeListingPage() {
   }
 
   return (
-    <main className="skill-tree-listing-page">
-      <aside className="skill-tree-listing-sidebar">
-        <button type="button" onClick={() => navigate('/dashboard')}>← Dashboard</button>
-        <h2>Cây kỹ năng</h2>
-        <p>Danh sách các lộ trình kỹ năng.</p>
-      </aside>
-
       <section className="skill-tree-listing-main">
         <header>
           <div>
@@ -74,6 +67,5 @@ export default function SkillTreeListingPage() {
           </div>
         )}
       </section>
-    </main>
   )
 }
