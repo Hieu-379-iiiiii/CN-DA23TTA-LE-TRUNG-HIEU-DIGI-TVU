@@ -4,6 +4,7 @@ import { apiRequest } from '../api'
 import type { User } from '../types/database'
 import userPlaceholder from '../assets/user_placeholder.jpeg'
 import ImageUploader from '../components/ImageUploader'
+import Hexagon from '../components/Hexagon'
 import './UserPage.css'
 
 export default function UserPage() {
@@ -61,11 +62,14 @@ export default function UserPage() {
     }
   }
 
+  if (loading) {
+    return <section className="panel user-profile"><p>Đang tải hồ sơ...</p></section>
+  }
+
   if (isEditing) {
     if (!currentUser) {
       return (
         <section className="panel user-profile user-profile-signin">
-          <span className="eyebrow">Yêu cầu đăng nhập</span>
           <h1>Vui lòng đăng nhập</h1>
           <p>Bạn cần đăng nhập để xem và chỉnh sửa ảnh hồ sơ của mình.</p>
           <button type="button" className="profile-save-button" onClick={() => navigate('/login')}>Đăng nhập</button>
@@ -76,7 +80,7 @@ export default function UserPage() {
     return (
       <section className="panel user-profile user-profile-edit">
         <div className="profile-edit-heading">
-          <div><span className="eyebrow">Cài đặt tài khoản</span><h1>Chỉnh sửa hồ sơ</h1></div>
+          <div><h1>Chỉnh sửa hồ sơ</h1></div>
           <button type="button" className="profile-secondary-button" onClick={() => navigate('/user')}>Hủy</button>
         </div>
 
@@ -95,10 +99,6 @@ export default function UserPage() {
     )
   }
 
-  if (loading) {
-    return <section className="panel user-profile"><p>Đang tải hồ sơ...</p></section>
-  }
-
   if (!currentUser) {
     return (
       <section className="panel user-profile user-profile-signin">
@@ -110,21 +110,32 @@ export default function UserPage() {
   }
 
   return (
-    <section className="panel user-profile">
-      <div className="user-profile-head">
-        <img src={currentUser?.avatarUrl || userPlaceholder} alt={currentUser?.name || 'Người dùng'} />
-        <div className="user-profile-copy">
-          <h1>{currentUser?.name || 'Người dùng'}</h1>
-          <p>{currentUser?.email || ''}</p>
+    <div className="user-page">
+      <section className="panel user-profile">
+        <div className="user-profile-head">
+          <img src={currentUser.avatarUrl || userPlaceholder} alt={currentUser.name || 'Người dùng'} />
+          <div className="user-profile-copy">
+            <span className="profile-eyebrow">HỒ SƠ CÁ NHÂN</span>
+          </div>
+          <button type="button" className="profile-edit-button" onClick={() => navigate('/user/edit')}>Chỉnh sửa hồ sơ</button>
         </div>
-        <button type="button" className="profile-edit-button" onClick={() => navigate('/user/edit')}>Chỉnh sửa hồ sơ</button>
-      </div>
 
-      {currentUser?.description && <p className="profile-description">{currentUser.description}</p>}
-      <dl className="user-details">
-        <div><dt>Ngành</dt><dd>{currentUser?.major || 'Chưa cập nhật'}</dd></div>
-        <div><dt>Năm học</dt><dd>{currentUser?.yearOfStudy ?? 'Chưa cập nhật'}</dd></div>
-      </dl>
-    </section>
+        <div className="profile-section-heading">
+          <div><span className="profile-eyebrow">THÔNG TIN CHUNG</span><h2>Thông tin cá nhân</h2></div>
+        </div>
+        <dl className="user-details">
+          <div><dt>Email</dt><dd>{currentUser.email || 'Chưa cập nhật'}</dd></div>
+          <div><dt>Ngành học</dt><dd>{currentUser.major || 'Chưa cập nhật'}</dd></div>
+          <div><dt>Năm học</dt><dd>{currentUser.yearOfStudy ? `Năm ${currentUser.yearOfStudy}` : 'Chưa cập nhật'}</dd></div>
+          <div><dt>Vai trò</dt><dd>{currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</dd></div>
+        </dl>
+        <div className="profile-about">
+          <h3>Giới thiệu</h3>
+          <p>{currentUser.description?.trim() || 'Bạn chưa thêm phần giới thiệu. Hãy cập nhật hồ sơ để mọi người hiểu thêm về bạn.'}</p>
+        </div>
+      </section>
+
+      <Hexagon />
+    </div>
   )
 }
