@@ -22,20 +22,6 @@
     margin-bottom: 10px;
 }
 
-.course-card-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #64748b;
-}
-
-.course-card-top span:first-child {
-    border-radius: 6px;
-    padding: 4px 7px;
-    font-weight: 800;
-}
-
-
 .course-card h3 {
     margin: 12px 0 4px;
     font-size: 14px;

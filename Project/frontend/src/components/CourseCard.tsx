@@ -1,7 +1,6 @@
 import './CourseCard.css'
 
 interface CourseCardProps {
-  code: string
   title: string
   meta: string
   progress: number
@@ -10,15 +9,15 @@ interface CourseCardProps {
   onOpen: () => void
 }
 
-export default function CourseCard({ code, title, meta, progress, color, imageUrl, onOpen }: CourseCardProps) {
+export default function CourseCard({ title, meta, progress, color, imageUrl, onOpen }: CourseCardProps) {
+  const percentage = Math.max(0, Math.min(100, Math.round(progress || 0)))
   return (
     <button type="button" className="course-card" onClick={onOpen}>
       {imageUrl && <img className="course-cover" src={imageUrl} alt="" />}
-      <div className="course-card-top"><span style={{ background: `${color}18`, color }}>{code}</span><span>4 Credits</span></div>
       <h3>{title}</h3>
       <p>{meta}</p>
-      <div className="progress-label"><span>Completion</span><strong style={{ color }}>{progress}%</strong></div>
-      <div className="progress-track"><span style={{ width: `${progress}%`, background: color }} /></div>
+      <div className="progress-label"><span>Hoàn thành</span><strong style={{ color }}>{percentage}%</strong></div>
+      <div className="progress-track" role="progressbar" aria-label={`Tiến độ ${title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}><span style={{ width: `${percentage}%`, background: color }} /></div>
     </button>
   )
 }
