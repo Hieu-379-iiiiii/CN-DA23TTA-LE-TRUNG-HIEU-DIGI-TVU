@@ -150,3 +150,8 @@
     padding: 20px
   }
 }
+
+/* Embedded listing layout inside the shared dashboard shell. */
+.dashboard-main .skill-tree-listing-main {
+  padding: 0;
+}

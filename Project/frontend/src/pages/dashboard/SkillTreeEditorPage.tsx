@@ -525,7 +525,7 @@ export default function SkillTreeEditorPage() {
     return (
       <div className="skill-editor">
         <aside className="editor-info">
-          <button onClick={() => navigate('/dashboard')}>← Dashboard</button>
+          <button onClick={() => navigate('/dashboard?entity=skill_trees')}>← Dashboard</button>
           <h1>Tạo Skill Tree</h1>
 
           <label>
@@ -581,7 +581,7 @@ export default function SkillTreeEditorPage() {
   return (
     <div className="skill-editor">
       <aside className="editor-info">
-        <button onClick={() => navigate('/dashboard')}>← Dashboard</button>
+        <button onClick={() => navigate('/dashboard?entity=skill_trees')}>← Dashboard</button>
         <h1>Skill Tree Editor</h1>
 
         <label>

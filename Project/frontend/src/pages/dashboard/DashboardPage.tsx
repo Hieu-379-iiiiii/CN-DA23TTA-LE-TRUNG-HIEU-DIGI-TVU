@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../../api'
 import type { User } from '../../types/database'
+import SkillsListingPage from './SkillsListingPage'
+import SkillTreeListingPage from './SkillTreeListingPage'
+import SkillAssessmentEditorPage from './SkillAssessmentEditorPage'
 import './DashboardPage.css'
 
-type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users' | 'skill_trees'
+type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users' | 'skill_trees' | 'skill_assessments'
 
 type Field = {
   key: string
@@ -14,7 +17,7 @@ type Field = {
   options?: string[]
 }
 
-const entities: Record<EntityKey, { label: string; endpoint: string; fields: Field[] }> = {
+const entities: Record<Exclude<EntityKey, 'skill_assessments'>, { label: string; endpoint: string; fields: Field[] }> = {
   posts: { label: 'Bài viết', endpoint: '/api/posts', fields: [
     { key: 'title', label: 'Tiêu đề', required: true },
     { key: 'content', label: 'Nội dung', type: 'textarea', required: true },
@@ -66,6 +69,13 @@ export default function DashboardPage() {
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
   const [creating, setCreating] = useState(false)
+  const [backupRunning, setBackupRunning] = useState(false)
+  const [backupMessage, setBackupMessage] = useState('')
+
+  useEffect(() => {
+    const requested = params.get('entity') as EntityKey | null
+    setActive(requested && (requested === 'skill_assessments' || requested in entities) ? requested : 'posts')
+  }, [params])
 
   useEffect(() => {
     apiRequest<{ data: User }>('/api/users/me').then(({ data }) => setCurrentUser(data)).catch(() => setCurrentUser(null)).finally(() => setChecking(false))
@@ -82,6 +92,7 @@ export default function DashboardPage() {
   }, [active, currentUser])
 
   async function loadRows(entity: EntityKey) {
+    if (entity === 'skill_assessments') return
     setLoading(true)
     setError('')
     try {
@@ -107,12 +118,13 @@ export default function DashboardPage() {
   if (checking) return <div className="dashboard-loading">Đang kiểm tra quyền truy cập...</div>
   if (!currentUser || currentUser.role !== 'admin') return <Navigate to="/" replace />
 
-  const config = entities[active]
+  const config = active === 'skill_assessments' ? undefined : entities[active]
 
   async function saveRecord(
     event: Parameters<NonNullable<React.ComponentProps<'form'>['onSubmit']>>[0]
   ) {
     event.preventDefault()
+    if (!config) return
     const form = new FormData(event.currentTarget)
     const data: Record<string, unknown> = {}
     config.fields.forEach(field => {
@@ -136,12 +148,26 @@ export default function DashboardPage() {
   }
 
   async function deleteRecord(id: unknown) {
+    if (!config) return
     if (!window.confirm('Xóa bản ghi này?')) return
     try {
       await apiRequest(`${config.endpoint}/${String(id)}`, { method: 'DELETE' })
       await loadRows(active)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể xóa dữ liệu')
+    }
+  }
+
+  async function createBackup() {
+    setBackupRunning(true)
+    setBackupMessage('')
+    try {
+      const { data } = await apiRequest<{ data: { filename: string } }>('/api/dashboard/backup', { method: 'POST' })
+      setBackupMessage(`Đã tạo bản sao lưu: ${data.filename}`)
+    } catch (err) {
+      setBackupMessage(err instanceof Error ? err.message : 'Không thể tạo bản sao lưu')
+    } finally {
+      setBackupRunning(false)
     }
   }
 
@@ -155,9 +181,10 @@ export default function DashboardPage() {
           <button className={active === 'tags' ? 'active' : ''} onClick={() => selectEntity('tags')}>Thẻ</button>
           <button className={active === 'series' ? 'active' : ''} onClick={() => selectEntity('series')}>Chuỗi bài</button>
           <button className={active === 'tests' ? 'active' : ''} onClick={() => selectEntity('tests')}>Bài kiểm tra</button>
+          <button className={active === 'skill_assessments' ? 'active' : ''} onClick={() => selectEntity('skill_assessments')}>Câu hỏi đánh giá kỹ năng</button>
           <button className={active === 'cards' ? 'active' : ''} onClick={() => selectEntity('cards')}>Thẻ nội dung</button>
           <button className={active === 'users' ? 'active' : ''} onClick={() => selectEntity('users')}>Người dùng</button>
-          <button className={active === 'skill_trees' ? 'active' : ''} onClick={() => navigate('/dashboard/skill-trees')}>Cây kỹ năng</button>
+          <button className={active === 'skill_trees' ? 'active' : ''} onClick={() => selectEntity('skill_trees')}>Cây kỹ năng</button>
         </nav>
         <button className="dashboard-back" onClick={() => window.location.assign('/')}>← Về trang chủ</button>
       </aside>
@@ -165,6 +192,12 @@ export default function DashboardPage() {
       <main className="dashboard-main">
         <header className="dashboard-header">
           <div><span>QUẢN TRỊ NỘI DUNG</span><h1>Tổng quan</h1></div>
+          <div className="dashboard-backup-control">
+            <button type="button" className="cms-add" onClick={createBackup} disabled={backupRunning}>
+              {backupRunning ? 'Đang sao lưu...' : 'Sao lưu cơ sở dữ liệu'}
+            </button>
+            {backupMessage && <p className={backupRunning ? '' : backupMessage.startsWith('Đã tạo') ? 'success' : 'error'} role="status">{backupMessage}</p>}
+          </div>
         </header>
 
         <section className="dashboard-stats">
@@ -173,7 +206,7 @@ export default function DashboardPage() {
           ))}
         </section>
 
-        <section className="cms-panel">
+        {active === 'skills' ? <SkillsListingPage /> : active === 'skill_trees' ? <SkillTreeListingPage /> : active === 'skill_assessments' ? <SkillAssessmentEditorPage /> : <section className="cms-panel">
           <div className="cms-panel-heading">
             <div><span>Dữ liệu</span><h2>{config.label}</h2></div>
             {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : active === 'skill_trees' ? navigate('/dashboard/skill-trees/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
@@ -196,9 +229,9 @@ export default function DashboardPage() {
               </table>
             </div>
           )}
-        </section>
+        </section>}
 
-        {active !== 'posts' && active !== 'tests' && active !== 'skill_trees' && (creating || editing) && (
+        {active !== 'posts' && active !== 'tests' && active !== 'skill_trees' && active !== 'skill_assessments' && (creating || editing) && config && (
           <div className="cms-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null) }}>
             <form className="cms-modal" onSubmit={saveRecord}>
               <div className="cms-modal-heading"><div><span>{editing?.id ? 'Chỉnh sửa' : 'Tạo mới'}</span><h2>{config.label}</h2></div><button type="button" onClick={() => { setEditing(null); setCreating(false) }}>×</button></div>

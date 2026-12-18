@@ -1,0 +1,128 @@
+.skills-cms-page,
+.skill-editor-page {
+  min-height: calc(100vh - 72px);
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  background: #f4f7fb;
+}
+
+.skills-cms-sidebar {
+  padding: 26px 22px;
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+}
+
+.skills-cms-sidebar > button {
+  padding: 0;
+  border: 0;
+  color: #64748b;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.skills-cms-sidebar h2 { margin: 30px 0 8px; }
+.skills-cms-sidebar p { color: #64748b; line-height: 1.6; }
+.skills-cms-main,
+.skill-editor-main { min-width: 0; padding: 34px; }
+
+.skills-cms-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.skills-cms-header h1 { margin: 0 0 6px; color: #0f172a; }
+.skills-cms-header p { margin: 0; color: #64748b; }
+.skills-cms-primary,
+.skills-cms-secondary {
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.skills-cms-primary { border-color: #2563eb; background: #2563eb; color: #fff; }
+.skills-cms-primary:disabled { opacity: .65; cursor: wait; }
+.skills-cms-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.skills-cms-toolbar label { color: #475569; font-weight: 700; }
+.skills-cms-toolbar select,
+.skill-editor-fields input,
+.skill-editor-fields select {
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.skills-cms-toolbar > span { margin-left: auto; color: #64748b; font-size: 13px; }
+.skills-cms-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.skills-cms-table { width: 100%; border-collapse: collapse; text-align: left; }
+.skills-cms-table th,
+.skills-cms-table td { padding: 13px 15px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+.skills-cms-table th { background: #f8fafc; color: #64748b; font-size: 12px; }
+.skills-cms-table td { color: #334155; font-size: 13px; }
+.skills-cms-table tr:last-child td { border-bottom: 0; }
+.skills-cms-order { display: flex; align-items: center; gap: 5px; }
+.skills-cms-order span { min-width: 24px; font-weight: 700; }
+.skills-cms-order button { width: 26px; height: 26px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+.skills-cms-order button:disabled { opacity: .35; cursor: default; }
+.skills-cms-empty,
+.skills-cms-state { padding: 24px; color: #64748b; text-align: center; }
+.skills-cms-error { color: #b91c1c; }
+
+.skill-editor-form { display: grid; gap: 20px; max-width: 1000px; }
+.skill-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.skill-editor-fields label { display: grid; gap: 7px; color: #334155; font-size: 13px; font-weight: 700; }
+.skill-editor-fields .skill-editor-parent { grid-column: 1 / -1; }
+.skill-editor-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.skill-editor-form > .rich-editor { background: #fff; }
+
+/* Embedded listing layout inside the shared dashboard shell. */
+.dashboard-main .skills-cms-main {
+  padding: 0;
+}
+
+@media (max-width: 850px) {
+  .skills-cms-page,
+  .skill-editor-page { grid-template-columns: 1fr; }
+  .skills-cms-sidebar { display: none; }
+  .skills-cms-main,
+  .skill-editor-main { padding: 22px; }
+}
+
+@media (max-width: 560px) {
+  .skills-cms-header { align-items: flex-start; flex-direction: column; }
+  .skills-cms-toolbar { align-items: stretch; flex-direction: column; }
+  .skills-cms-toolbar > span { margin-left: 0; }
+  .skill-editor-fields { grid-template-columns: 1fr; padding: 16px; }
+  .skill-editor-fields .skill-editor-parent { grid-column: auto; }
+}
