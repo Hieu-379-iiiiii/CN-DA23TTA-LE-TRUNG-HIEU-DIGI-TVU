@@ -58,34 +58,87 @@ function buildSearchWhere(fields, query) {
   };
 }
 
+async function getSkillTagTargets(req) {
+  const skillParam = normalizeQuery(req.query.skill);
+  const sector = normalizeQuery(req.query.sector);
+
+  if (!skillParam && !sector) return null;
+
+  const skillValues = skillParam ? skillParam.split(',').map(value => value.trim()).filter(Boolean) : [];
+  const skills = await prisma.skill.findMany({
+    where: skillValues.length
+      ? {
+          OR: [
+            { id: { in: skillValues } },
+            { code: { in: skillValues } },
+            { name: { in: skillValues } },
+          ],
+        }
+      : sector
+        ? { sector }
+        : { id: '__never__' },
+    select: { id: true, children: { select: { id: true } } },
+  });
+
+  const skillIds = new Set();
+  skills.forEach(skill => {
+    skillIds.add(skill.id);
+    skill.children.forEach(child => skillIds.add(child.id));
+  });
+
+  if (!skillIds.size) return { courseIds: [], postIds: [] };
+
+  const nodes = await prisma.skillTreeNode.findMany({
+    where: { skillId: { in: [...skillIds] } },
+    select: {
+      targetCourseId: true,
+      targetPostId: true,
+      contents: { select: { contentType: true, contentId: true } },
+    },
+  });
+
+  const courseIds = new Set();
+  const postIds = new Set();
+  nodes.forEach(node => {
+    if (node.targetCourseId) courseIds.add(node.targetCourseId);
+    if (node.targetPostId) postIds.add(node.targetPostId);
+    node.contents.forEach(content => {
+      if (content.contentType === 'post') postIds.add(content.contentId);
+    });
+  });
+
+  return { courseIds: [...courseIds], postIds: [...postIds] };
+}
+
 exports.searchAll = async (req, res) => {
   try {
     const query = normalizeQuery(req.query.q);
 
-    if (!query) {
+    if (!query && !normalizeQuery(req.query.skill) && !normalizeQuery(req.query.sector)) {
       return res.status(400).json({
         success: false,
-        message: 'Search query q is required',
+        message: 'Search query q, skill, or sector is required',
       });
     }
 
     const { take, skip, limit, offset } = getPagination(req);
 
     const postWhere = { ...buildSearchWhere(SEARCH_FIELDS.post, query), visibility: { not: 'course' } };
+    const courseWhere = { ...buildSearchWhere(SEARCH_FIELDS.course, query), status: 'published' };
+    const targets = await getSkillTagTargets(req);
+    if (targets) {
+      courseWhere.id = { in: targets.courseIds };
+      postWhere.id = { in: targets.postIds };
+    }
 
-    const [posts, courses, skills, series] = await Promise.all([
+    const [posts, courses, series] = await Promise.all([
       prisma.post.findMany({
         where: postWhere,
         take,
         skip,
       }),
       prisma.course.findMany({
-        where: buildSearchWhere(SEARCH_FIELDS.course, query),
-        take,
-        skip,
-      }),
-      prisma.skill.findMany({
-        where: buildSearchWhere(SEARCH_FIELDS.skill, query),
+        where: courseWhere,
         take,
         skip,
       }),
@@ -98,7 +151,7 @@ exports.searchAll = async (req, res) => {
 
     res.json({
       success: true,
-      data: { posts, courses, skills, series },
+      data: { posts, courses, series },
       pagination: { limit, offset },
     });
   } catch (error) {
@@ -115,6 +168,13 @@ async function searchModel(req, res, modelName, { newest = false } = {}) {
     const searchWhere = buildSearchWhere(fields, query);
     if (modelName === 'post') searchWhere.visibility = { not: 'course' };
     if (modelName === 'course') searchWhere.status = 'published';
+
+    if ((modelName === 'course' || modelName === 'post') && (normalizeQuery(req.query.skill) || normalizeQuery(req.query.sector))) {
+      const targets = await getSkillTagTargets(req);
+      if (modelName === 'course') searchWhere.id = { in: targets.courseIds };
+      if (modelName === 'post') searchWhere.id = { in: targets.postIds };
+    }
+
     const rows = await prisma[modelName].findMany({
       where: searchWhere,
       orderBy: newest ? { createdAt: 'desc' } : { id: 'asc' },
