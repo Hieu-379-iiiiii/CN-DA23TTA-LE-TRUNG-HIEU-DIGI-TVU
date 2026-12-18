@@ -18,6 +18,164 @@
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
+.skill-overview-card {
+    width: 100%;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.skill-overview-card:hover,
+.skill-overview-card:focus-visible,
+.skill-subskill-card:hover,
+.skill-subskill-card:focus-visible,
+.skill-related-card:hover,
+.skill-related-card:focus-visible {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.skill-page-state {
+    padding: 28px;
+    color: #334155;
+}
+
+.skill-page-state button,
+.skill-back-link,
+.skill-related-empty button {
+    border: 0;
+    background: transparent;
+    color: #2563eb;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.skill-detail-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.skill-back-link {
+    display: block;
+    margin-bottom: 14px;
+    padding: 0;
+}
+
+.skill-description {
+    max-width: 760px;
+    color: #475569;
+    line-height: 1.75;
+}
+
+.skill-description > :first-child { margin-top: 0; }
+.skill-description > :last-child { margin-bottom: 0; }
+
+.skill-mastery-card {
+    width: min(230px, 100%);
+    flex: 0 0 auto;
+    padding: 18px;
+    border: 1px solid #dbeafe;
+    border-radius: 16px;
+    background: #eff6ff;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.skill-mastery-card > span,
+.skill-related-card > span {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+
+.skill-mastery-card > strong {
+    color: #1d4ed8;
+    font-size: 30px;
+}
+
+.skill-mastery-card small { color: #64748b; }
+.skill-mastery-card .progress-track { height: 7px; margin-top: 5px; }
+
+.skill-subskills-panel,
+.skill-related-panel { margin-bottom: 24px; }
+
+.skill-subskills-grid,
+.skill-related-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px 24px 24px;
+}
+
+.skill-subskill-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto 16px;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.skill-subskill-number {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #2563eb;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.skill-subskill-copy h3 { margin: 0 0 5px; font-size: 14px; }
+.skill-subskill-copy p { margin: 0; color: #64748b; font-size: 12px; line-height: 1.5; }
+.skill-subskill-mastery { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.skill-subskill-mastery strong { color: #0f172a; font-size: 16px; }
+.skill-subskill-mastery span { color: #64748b; font-size: 10px; white-space: nowrap; }
+.skill-subskill-arrow { color: #2563eb; font-size: 20px; }
+
+.skill-related-panel > .panel-heading button {
+    border: 0;
+    background: transparent;
+    color: #2563eb;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.skill-related-card {
+    min-height: 132px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    cursor: pointer;
+}
+
+.skill-related-card strong { color: #0f172a; }
+.skill-related-card small { color: #64748b; line-height: 1.5; }
+.skill-related-empty { padding: 4px 24px 24px; color: #64748b; }
+
 .skill-card-heading {
     display: flex;
     justify-content: space-between;
@@ -65,6 +223,9 @@
     .personal-skills-grid {
         grid-template-columns: repeat(2, 1fr);
     }
+
+    .skill-subskills-grid,
+    .skill-related-grid { grid-template-columns: 1fr; }
 }
 
 /* Mobile */
@@ -72,4 +233,11 @@
     .personal-skills-grid {
         grid-template-columns: 1fr;
     }
+
+    .skill-detail-heading { align-items: stretch; flex-direction: column; }
+    .skill-mastery-card { width: auto; }
+    .skill-subskills-grid,
+    .skill-related-grid { padding: 16px; }
+    .skill-subskill-card { grid-template-columns: 34px minmax(0, 1fr) auto; }
+    .skill-subskill-arrow { display: none; }
 }

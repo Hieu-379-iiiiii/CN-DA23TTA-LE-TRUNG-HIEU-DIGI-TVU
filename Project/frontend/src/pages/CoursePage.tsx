@@ -11,6 +11,10 @@ interface CourseProgress {
   status: 'not_started' | 'in_progress' | 'completed'
 }
 
+function safeProgress(value: number | undefined) {
+  return value === undefined ? 0 : Math.max(0, Math.min(100, Math.round(value)))
+}
+
 export default function CoursePage() {
   const navigate = useNavigate()
   const { courseId } = useParams()
@@ -19,8 +23,15 @@ export default function CoursePage() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<'all' | 'in_progress' | 'completed'>('all')
+  const [needsAssessment, setNeedsAssessment] = useState(false)
 
   useEffect(() => {
+    if (localStorage.getItem('auth_token')) {
+      apiRequest<{ data: { children: { mastery: number | null; assessmentRequired?: boolean }[] }[] }>('/api/skills/sectors')
+        .then(({ data }) => setNeedsAssessment(data.some(sector => sector.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0))))
+        .catch(() => setNeedsAssessment(false))
+    }
+
     if (courseId) {
       apiRequest<{ data: Course }>(`/api/courses/${courseId}`)
         .then(courseResponse => {
@@ -31,12 +42,14 @@ export default function CoursePage() {
       return
     }
 
-    Promise.all([
+    Promise.allSettled([
       apiRequest<{ data: Course[] }>('/api/courses?limit=100'),
       apiRequest<{ data: CourseProgress[] }>('/api/user-course-progress?limit=100'),
-    ]).then(([courseResponse, progressResponse]) => {
-      setCourses(courseResponse.data)
-      setProgress(progressResponse.data)
+    ]).then(([courseResult, progressResult]) => {
+      if (courseResult.status === 'rejected') throw courseResult.reason
+      setCourses(courseResult.value.data)
+      setProgress(progressResult.status === 'fulfilled' ? progressResult.value.data : [])
+      setError('')
     }).catch((err) => {
       setError(err instanceof Error ? err.message : 'Không thể tải khóa học')
       setCourses([])
@@ -50,6 +63,7 @@ export default function CoursePage() {
     }
 
     const courseProgress = progress.find(item => item.courseId === selectedCourse.id)
+    const completionPercentage = safeProgress(courseProgress?.completionPercentage ?? selectedCourse.progress?.completionPercentage)
 
     return (
       <div className="course-detail">
@@ -60,11 +74,13 @@ export default function CoursePage() {
             <p>{selectedCourse.description || 'Khóa học kỹ năng số.'}</p>
             <div className="course-detail-progress">
               <span>Tiến độ</span>
-              <strong>{courseProgress?.completionPercentage || 0}%</strong>
+              <strong>{completionPercentage}%</strong>
             </div>
-            <div className="progress-track"><span style={{ width: `${courseProgress?.completionPercentage || 0}%` }} /></div>
+            <div className="progress-track" role="progressbar" aria-label={`Tiến độ ${selectedCourse.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={completionPercentage}><span style={{ width: `${completionPercentage}%` }} /></div>
           </div>
         </section>
+
+        {needsAssessment && <section className="course-assessment-reminder"><div><strong>Chưa hoàn thành đánh giá kỹ năng</strong><p>Hãy trả lời câu hỏi cho các kỹ năng chưa có điểm để cá nhân hóa lộ trình học.</p></div><button type="button" onClick={() => navigate('/assessment')}>Làm đánh giá →</button></section>}
 
         <section className="course-lessons-panel panel">
           <div className="panel-heading"><div><h2>Nội dung khóa học</h2><p>{selectedCourse.completedItemCount || 0}/{selectedCourse.totalItemCount || 0} bài đã hoàn thành</p></div></div>
@@ -87,20 +103,21 @@ export default function CoursePage() {
 
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#f43f5e']
   return <>
-    <section className="page-heading"><div><h1>My Courses</h1><p>Continue active learning paths and course assessments.</p></div></section>
+    <section className="page-heading"><div><h1>Khóa học của tôi</h1><p>Tiếp tục lộ trình học tập và hoàn thành các bài đánh giá.</p></div></section>
+    {needsAssessment && <section className="course-assessment-reminder"><div><strong>Chưa hoàn thành đánh giá kỹ năng</strong><p>Hãy trả lời câu hỏi cho các kỹ năng chưa có điểm để cá nhân hóa lộ trình học.</p></div><button type="button" onClick={() => navigate('/assessment')}>Làm đánh giá →</button></section>}
     <section className="panel course-library">
       <div className="course-toolbar">
-        <div><h2>Active courses</h2><p>Sorted by recent activity</p></div>
+        <div><h2>Khóa học đang học</h2><p>Sắp xếp theo hoạt động gần đây</p></div>
         <div className="filter-tabs">
-          <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>All</button>
-          <button className={filter === 'in_progress' ? 'active' : ''} onClick={() => setFilter('in_progress')}>In progress</button>
-          <button className={filter === 'completed' ? 'active' : ''} onClick={() => setFilter('completed')}>Completed</button>
+          <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>Tất cả</button>
+          <button className={filter === 'in_progress' ? 'active' : ''} onClick={() => setFilter('in_progress')}>Đang học</button>
+          <button className={filter === 'completed' ? 'active' : ''} onClick={() => setFilter('completed')}>Đã hoàn thành</button>
         </div>
       </div>
       {error && <p className="auth-recovery-note">{error}</p>}
       <div className="course-grid large">{visibleCourses.map((course, index) => {
         const item = progressByCourse.get(course.id)
-        return <CourseCard key={course.id} code={course.slug} title={course.title} meta={course.description || ''} progress={item?.completionPercentage || course.completionPercentage || 0} color={colors[index % colors.length]} imageUrl={course.imageUrl} onOpen={() => navigate(`/course/${course.slug}`)} />
+        return <CourseCard key={course.id} title={course.title} meta={course.description || ''} progress={safeProgress(item?.completionPercentage)} color={colors[index % colors.length]} imageUrl={course.imageUrl} onOpen={() => navigate(`/course/${course.slug}`)} />
       })}</div>
     </section>
   </>

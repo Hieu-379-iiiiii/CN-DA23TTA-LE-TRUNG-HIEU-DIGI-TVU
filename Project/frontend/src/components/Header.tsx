@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
 import type { User } from '../types/database'
+import digiTvuIcon from '../assets/DigiTVU.ico'
 import './Header.css'
 
 interface HeaderProps {
@@ -80,6 +81,7 @@ export default function Header({ avatarUrl }: HeaderProps) {
     <header className="topbar">
       <div className="topbar-inner">
         <NavLink className="brand" to="/">
+          <span className="brand-mark"><img src={digiTvuIcon} alt="" /></span>
           <span>DIGITAL-<span>TVU</span></span>
         </NavLink>
 
@@ -183,7 +185,7 @@ export default function Header({ avatarUrl }: HeaderProps) {
                       <span>Hồ sơ</span><strong>My Profile</strong>
                     </button>
                     <button type="button" role="menuitem" onClick={() => navigate('/course')}>
-                      <span>Khóa học</span><strong>My Courses</strong>
+                      <span>Khóa học</span><strong>Khóa học của tôi</strong>
                     </button>
                     <button type="button" role="menuitem" onClick={() => navigate('/skill')}>
                       <span>Kỹ năng</span><strong>My Skills</strong>

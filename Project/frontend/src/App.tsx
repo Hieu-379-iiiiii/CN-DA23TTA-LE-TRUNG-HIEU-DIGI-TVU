@@ -20,12 +20,13 @@ import TestEditorPage from './pages/dashboard/TestEditorPage'
 import CourseEditorPage from './pages/dashboard/CourseEditorPage'
 import SkillTreePage from './pages/SkillTreePage'
 import SkillTreeEditorPage from './pages/dashboard/SkillTreeEditorPage'
-import SkillTreeListingPage from './pages/dashboard/SkillTreeListingPage'
+import SkillEditorPage from './pages/dashboard/SkillEditorPage'
+import AssessmentPage from './pages/AssessmentPage'
 
 function AppRoutes() {
 	const location = useLocation()
 	const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
-	const isDashboardRoute = location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/post/') || location.pathname.startsWith('/dashboard/series/') || location.pathname.startsWith('/dashboard/test/') || location.pathname.startsWith('/dashboard/course/') || location.pathname.startsWith('/dashboard/skill-trees')
+	const isDashboardRoute = location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/post/') || location.pathname.startsWith('/dashboard/series/') || location.pathname.startsWith('/dashboard/test/') || location.pathname.startsWith('/dashboard/course/') || location.pathname.startsWith('/dashboard/skill-trees') || location.pathname.startsWith('/dashboard/skills') || location.pathname.startsWith('/dashboard/skill-assessments')
 
 	return (
 		<div className="app-shell">
@@ -45,6 +46,7 @@ function AppRoutes() {
 						<Route path="/skill/:skillId" element={<SkillPage />} />
 						<Route path="/skill-tree" element={<SkillTreePage />} />
 						<Route path="/skill-tree/:treeId" element={<SkillTreePage />} />
+						<Route path="/assessment" element={<AssessmentPage />} />
 						<Route path="/skill-trees" element={<SkillTreePage />} />
 						<Route path="/skill-trees/:treeId" element={<SkillTreePage />} />
 						<Route path="/user" element={<UserPage />} />
@@ -63,7 +65,11 @@ function AppRoutes() {
 						<Route path="/dashboard/test/:testId/edit" element={<TestEditorPage />} />
 						<Route path="/dashboard/course/new" element={<CourseEditorPage />} />
 						<Route path="/dashboard/course/:courseId/edit" element={<CourseEditorPage />} />
-						<Route path="/dashboard/skill-trees" element={<SkillTreeListingPage />} />
+						<Route path="/dashboard/skills" element={<Navigate to="/dashboard?entity=skills" replace />} />
+						<Route path="/dashboard/skills/new" element={<SkillEditorPage />} />
+						<Route path="/dashboard/skills/:skillId/edit" element={<SkillEditorPage />} />
+						<Route path="/dashboard/skill-assessments" element={<Navigate to="/dashboard?entity=skill_assessments" replace />} />
+						<Route path="/dashboard/skill-trees" element={<Navigate to="/dashboard?entity=skill_trees" replace />} />
 						<Route path="/dashboard/skill-trees/new" element={<SkillTreeEditorPage />} />
 						<Route path="/dashboard/skill-trees/:treeId/edit" element={<SkillTreeEditorPage />} />
 						<Route path="/series/post/:postId" element={<SeriesPostPage />} />

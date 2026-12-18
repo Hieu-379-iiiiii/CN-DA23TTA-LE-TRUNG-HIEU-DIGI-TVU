@@ -15,6 +15,15 @@ export default function SearchPage() {
   const [error, setError] = useState('')
   const query = params.get('q') || ''
   const selected = params.get('type') || 'all'
+  const sector = params.get('sector') || ''
+  const skillParam = params.get('skill') || ''
+  const selectedSkills = skillParam.split(',').filter(Boolean)
+
+  useEffect(() => {
+    apiRequest<{ data: Skill[] }>('/api/skills?limit=100')
+      .then(response => setSkills(response.data))
+      .catch(() => setSkills([]))
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -22,35 +31,35 @@ export default function SearchPage() {
     async function loadResults() {
       setLoading(true)
       setError('')
-      const search = encodeURIComponent(query.trim())
+      const searchParams = new URLSearchParams({ limit: '100' })
+      if (query.trim()) searchParams.set('q', query.trim())
+      if (sector) searchParams.set('sector', sector)
+      if (selectedSkills.length) searchParams.set('skill', selectedSkills.join(','))
 
       try {
-        if (query.trim()) {
+        const hasFilter = Boolean(query.trim() || sector || selectedSkills.length)
+        if (hasFilter) {
           if (selected === 'all') {
-            const response = await apiRequest<{ data: { courses: Course[]; skills: Skill[]; posts: Post[] } }>(`/api/search?q=${search}&limit=100`)
+            const response = await apiRequest<{ data: { courses: Course[]; posts: Post[] } }>(`/api/search?${searchParams.toString()}`)
             if (!cancelled) {
               setCourses(response.data.courses)
-              setSkills(response.data.skills)
               setPosts(response.data.posts)
             }
           } else {
-            const endpoint = selected === 'course' ? 'courses' : selected === 'skill' ? 'skills' : 'posts'
-            const response = await apiRequest<{ data: Course[] | Skill[] | Post[] }>(`/api/search/${endpoint}?q=${search}&limit=100`)
+            const endpoint = selected === 'post' ? 'posts' : 'courses'
+            const response = await apiRequest<{ data: Course[] | Post[] }>(`/api/search/${endpoint}?${searchParams.toString()}`)
             if (!cancelled) {
               setCourses(selected === 'course' ? response.data as Course[] : [])
-              setSkills(selected === 'skill' ? response.data as Skill[] : [])
               setPosts(selected === 'post' ? response.data as Post[] : [])
             }
           }
         } else {
-          const [courseResponse, skillResponse, postResponse] = await Promise.all([
+          const [courseResponse, postResponse] = await Promise.all([
             apiRequest<{ data: Course[] }>('/api/courses?limit=100'),
-            apiRequest<{ data: Skill[] }>('/api/skills?limit=100'),
             apiRequest<{ data: Post[] }>('/api/posts/newest?limit=100'),
           ])
           if (!cancelled) {
             setCourses(courseResponse.data)
-            setSkills(skillResponse.data)
             setPosts(postResponse.data)
           }
         }
@@ -58,7 +67,6 @@ export default function SearchPage() {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Không thể tải kết quả tìm kiếm')
           setCourses([])
-          setSkills([])
           setPosts([])
         }
       } finally {
@@ -68,7 +76,7 @@ export default function SearchPage() {
 
     loadResults()
     return () => { cancelled = true }
-  }, [query, selected])
+  }, [query, selected, sector, skillParam])
 
   const setType = (type: string) => {
     const next = new URLSearchParams(params)
@@ -76,7 +84,18 @@ export default function SearchPage() {
     setParams(next)
   }
 
-  const total = courses.length + skills.length + posts.length
+  const toggleSkillTag = (skillId: string) => {
+    const next = new URLSearchParams(params)
+    const current = (next.get('skill') || '').split(',').filter(Boolean)
+    const updated = current.includes(skillId)
+      ? current.filter(id => id !== skillId)
+      : [...current, skillId]
+    if (updated.length) next.set('skill', updated.join(','))
+    else next.delete('skill')
+    setParams(next)
+  }
+
+  const total = courses.length + posts.length
 
   return (
     <div className="search-page">
@@ -85,7 +104,7 @@ export default function SearchPage() {
         <div className="filter-group">
           <h3>Loại kết quả</h3>
           {[
-            ['all', 'Tất cả'], ['course', 'Khóa học'], ['skill', 'Kỹ năng'], ['post', 'Bài viết'],
+            ['all', 'Tất cả'], ['course', 'Khóa học'], ['post', 'Bài viết'],
           ].map(([value, label]) => (
             <button type="button" key={value} className={selected === value ? 'selected' : ''} onClick={() => setType(value)}>
               <span className="filter-radio" /><span>{label}</span>{value === 'all' && <b>{total}</b>}
@@ -99,14 +118,19 @@ export default function SearchPage() {
           <label><input type="checkbox" /> Nâng cao</label>
         </div>
         <div className="filter-group">
-          <h3>Kỹ năng cụ thể</h3>
-          {skills.slice(0, 4).map(skill => <label key={skill.id}><input type="checkbox" /> {skill.name}</label>)}
+          <h3>Tag kỹ năng</h3>
+          {skills.slice(0, 12).map(skill => (
+            <label key={skill.id}>
+              <input type="checkbox" checked={selectedSkills.includes(skill.id)} onChange={() => toggleSkillTag(skill.id)} />
+              {skill.name}
+            </label>
+          ))}
         </div>
       </aside>
 
       <main className="search-results">
         <div className="search-summary">
-          <div><span>KẾT QUẢ TÌM KIẾM</span><h1>{query ? `“${query}”` : 'Khám phá tất cả'}</h1></div>
+          <div><span>KẾT QUẢ TÌM KIẾM</span><h1>{query ? `“${query}”` : sector ? 'Theo lĩnh vực' : 'Khám phá tất cả'}</h1></div>
           <strong>{loading ? 'Đang tải...' : `${total} kết quả`}</strong>
         </div>
         {error && <p className="auth-recovery-note">{error}</p>}
@@ -116,21 +140,10 @@ export default function SearchPage() {
             <div className="result-heading"><h2>Khóa học</h2><span>{courses.length}</span></div>
             <div className="course-results">
               {courses.slice(0, 3).map((course, index) => (
-                <button type="button" className="course-result" key={course.id}>
+                <button type="button" className="course-result" key={course.id} onClick={() => navigate(`/course/${course.slug}`)}>
                   {course.imageUrl && <img src={course.imageUrl} alt="" />}
                   <div><span className="result-kind">KHÓA HỌC</span><h3>{course.title}</h3><p>{course.description}</p><b>{index === 0 ? 'Nâng cao' : 'Trung cấp'} · Khóa học</b></div>
                 </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {(selected === 'all' || selected === 'skill') && (
-          <section className="result-section">
-            <div className="result-heading"><h2>Kỹ năng</h2><span>{skills.length}</span></div>
-            <div className="skill-results">
-              {skills.slice(0, 4).map((skill, index) => (
-                <button type="button" className="skill-result" key={skill.id}><span style={{ background: ['#3b82f6','#8b5cf6','#10b981','#f59e0b'][index] }}>{index + 1}</span><div><h3>{skill.name}</h3><p>{skill.description}</p></div><b>Xem kỹ năng →</b></button>
               ))}
             </div>
           </section>

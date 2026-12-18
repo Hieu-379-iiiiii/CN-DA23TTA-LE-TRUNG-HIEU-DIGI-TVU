@@ -2,6 +2,39 @@
     padding-bottom: 24px;
 }
 
+.course-assessment-reminder {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 18px 20px;
+    border: 1px solid #bfdbfe;
+    border-radius: 16px;
+    background: #eff6ff;
+}
+
+.course-assessment-reminder strong {
+    color: #1e3a8a;
+}
+
+.course-assessment-reminder p {
+    margin: 4px 0 0;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.course-assessment-reminder button {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
 .course-toolbar {
     height: 78px;
     padding: 18px 24px;
@@ -59,6 +92,11 @@
 
 /* Mobile */
 @media (max-width: 620px) {
+    .course-assessment-reminder {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
     .course-grid.large {
         grid-template-columns: 1fr;
     }

@@ -371,7 +371,6 @@ export default function SkillTreePage() {
           <button className="node-close" onClick={() => setSelected(null)}>
             ×
           </button>
-          <span className="eyebrow">Node</span>
           <h2>{selected.title || selected.skillName}</h2>
           <p>
             <strong>Kỹ năng:</strong> {selected.skillName}

@@ -53,7 +53,6 @@ export default function SeriesPage() {
       <section className="series-hero">
         {series.imageUrl && <img className="series-cover" src={series.imageUrl} alt={series.title} />}
         <header className="series-hero-header">
-          <span className="eyebrow">Chuỗi bài học</span>
           <h1>{series.title}</h1>
           {series.description && <p>{series.description}</p>}
           <div className="series-meta"><span>{posts.length} bài viết</span></div>

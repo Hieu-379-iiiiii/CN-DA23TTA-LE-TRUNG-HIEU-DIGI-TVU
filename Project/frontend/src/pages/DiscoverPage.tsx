@@ -2,30 +2,40 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
 import { postTextPreview } from '../html'
-import type { Course, Post, Skill } from '../types/database'
+import type { Course, Post } from '../types/database'
 import './DiscoverPage.css'
+
+const domains = [
+  ['info', 'Thông tin và dữ liệu'],
+  ['communication', 'Giao tiếp và hợp tác'],
+  ['content', 'Tạo nội dung số'],
+  ['safety', 'An toàn'],
+  ['problem_solving', 'Giải quyết vấn đề'],
+  ['ai', 'Trí tuệ nhân tạo'],
+]
 
 export default function DiscoverPage() {
   const navigate = useNavigate()
   const [courses, setCourses] = useState<Course[]>([])
-  const [skills, setSkills] = useState<Skill[]>([])
   const [posts, setPosts] = useState<Post[]>([])
-  const [error, setError] = useState('')
+  const [progress, setProgress] = useState<Record<string, number>>({})
 
   useEffect(() => {
-    Promise.all([
+    Promise.allSettled([
       apiRequest<{ data: Course[] }>('/api/courses/newest?limit=100'),
-      apiRequest<{ data: Skill[] }>('/api/skills?limit=100'),
       apiRequest<{ data: Post[] }>('/api/posts/newest?limit=100'),
-    ]).then(([courseResponse, skillResponse, postResponse]) => {
-      setCourses(courseResponse.data)
-      setSkills(skillResponse.data)
-      setPosts(postResponse.data)
-    }).catch((err) => {
-      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu')
-      setCourses([])
-      setSkills([])
-      setPosts([])
+      apiRequest<{ data: Array<{ courseId: string; completionPercentage: number }> }>('/api/user-course-progress?limit=100'),
+    ]).then(results => {
+      const [courseResult, postResult, progressResult] = results
+      if (courseResult.status === 'fulfilled') setCourses(courseResult.value.data)
+      else setCourses([])
+      if (postResult.status === 'fulfilled') setPosts(postResult.value.data)
+      else setPosts([])
+      if (progressResult.status === 'fulfilled') {
+        setProgress(Object.fromEntries(progressResult.value.data.map(item => [item.courseId, item.completionPercentage])))
+      } else {
+        setProgress({})
+      }
     })
   }, [])
 
@@ -33,18 +43,24 @@ export default function DiscoverPage() {
     <div className="discover-page">
       <section className="discover-hero">
         <div>
-          <span className="eyebrow">Khám phá</span>
           <h1>Tìm điều bạn muốn học tiếp theo</h1>
-          <p>Khám phá khóa học, kỹ năng số và bài viết mới được đề xuất dành cho bạn.</p>
+          <p>Khám phá khóa học, lĩnh vực kỹ năng số và bài viết mới được đề xuất dành cho bạn.</p>
         </div>
+        <label className="discover-domain-filter">
+          <span>Lĩnh vực</span>
+          <select defaultValue="" onChange={(event) => {
+            if (event.target.value) navigate(`/search?sector=${encodeURIComponent(event.target.value)}&type=course`)
+          }}>
+            <option value="" disabled>Chọn lĩnh vực</option>
+            {domains.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
         <button className="discover-search" type="button" onClick={() => navigate('/search')}>
           <span aria-hidden="true">⌕</span>
           <span>Tìm khóa học, kỹ năng, bài viết...</span>
           <kbd>⌘ K</kbd>
         </button>
       </section>
-
-      {error && <p className="auth-recovery-note">{error}</p>}
 
       <section className="discover-section">
         <div className="discover-section-heading">
@@ -53,30 +69,14 @@ export default function DiscoverPage() {
         </div>
         <div className="discover-course-grid">
           {courses.slice(0, 3).map((course, index) => (
-            <button className="discover-course-card" type="button" key={course.id} onClick={() => navigate('/course')}>
+            <button className="discover-course-card" type="button" key={course.id} onClick={() => navigate(`/course/${course.slug}`)}>
               {course.imageUrl && <img src={course.imageUrl} alt="" />}
               <div className="discover-course-body">
                 <span className={`course-level level-${index}`}>{index === 0 ? 'Nâng cao' : index === 1 ? 'Cơ bản' : 'Trung cấp'}</span>
                 <h3>{course.title}</h3>
                 <p>{course.description}</p>
-                <div className="discover-progress"><span style={{ width: `${course.completionPercentage || 0}%` }} /></div>
+                <div className="discover-progress"><span style={{ width: `${progress[course.id] || 0}%` }} /></div>
               </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="discover-section">
-        <div className="discover-section-heading">
-          <div><span className="section-kicker">KỸ NĂNG SỐ</span><h2>Có khóa học phù hợp</h2></div>
-          <button type="button" onClick={() => navigate('/skill')}>Khám phá kỹ năng →</button>
-        </div>
-        <div className="discover-skills-grid">
-          {skills.map((skill, index) => (
-            <button className="discover-skill-card" type="button" key={skill.id} onClick={() => navigate('/skill')}>
-              <span className="discover-skill-icon" style={{ background: ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#f43f5e'][index] }}>{index + 1}</span>
-              <div><h3>{skill.name}</h3><p>{skill.description}</p></div>
-              <strong>{2 + index} khóa học</strong>
             </button>
           ))}
         </div>

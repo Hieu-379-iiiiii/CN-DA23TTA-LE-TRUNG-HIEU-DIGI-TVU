@@ -1,4 +1,4 @@
-import Pentagon from '../components/Pentagon'
+import Hexagon from '../components/Hexagon'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
@@ -35,7 +35,7 @@ export default function HomePage() {
     <div className="home-page">
       <section className="page-heading">
         <div>
-          <Pentagon />
+          <Hexagon />
           <h1>Khám phá nội dung mới nhất</h1>
           <p>Khóa học và bài viết mới dành cho mọi người.</p>
         </div>
