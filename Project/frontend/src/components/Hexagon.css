@@ -2,6 +2,40 @@
     margin-bottom:24px
 }
 
+.assessment-reminder {
+    margin: 16px 24px 0;
+    padding: 16px 18px;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    background: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.assessment-reminder strong {
+    color: #1e3a8a;
+}
+
+.assessment-reminder p {
+    margin: 4px 0 0;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.assessment-reminder button {
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 9px;
+    padding: 10px 14px;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
 .competence-grid{
     display:grid;
     grid-template-columns:7fr 5fr;
@@ -9,7 +43,7 @@
     padding:24px
 }
 
-.pentagon-canvas{
+.hexagon-canvas{
     min-height:430px;
     border:1px solid #e2e8f0;
     border-radius:14px;
@@ -18,7 +52,7 @@
     place-items:center
 }
 
-.pentagon-canvas svg{
+.hexagon-canvas svg{
     width:min(100%,460px);
     height:auto;overflow:visible
 }
@@ -63,6 +97,12 @@
 /* Sector 5 - Top left */
 .sector-5:hover,
 .sector-5.active-sector {
+    transform: translate(-8px, -10px);
+}
+
+/* Sector 6 - Top left */
+.sector-6:hover,
+.sector-6.active-sector {
     transform: translate(-8px, -10px);
 }
 
@@ -251,6 +291,84 @@
     font-weight: 800;
 }
 
+.score-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.skill-and-score-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skill-and-score-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.skill-subskill-button {
+    width: 100%;
+    padding: 8px 0;
+    border: 0;
+    border-top: 1px solid #e2e8f0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.skill-subskill-button:hover .skill-name strong,
+.skill-subskill-button:focus-visible .skill-name strong {
+    color: #2563eb;
+}
+
+.hexagon-loading {
+    padding: 24px;
+    color: #64748b;
+}
+
+.hexagon-open-skill {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #0f172a;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.skill-score-col {
+  min-width: 96px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* PC / Desktop only: lock container height to fit the 6-item (max) tab */
+@media (min-width: 1024px) {
+  .competence-inspector {
+    /* Optional: keep right column width consistent so long Vietnamese sub-skill names don't widen it */
+    min-width: 0;
+  }
+
+  .skill-and-score-list {
+    /* Adjust ~420px–480px to match your exact row padding + 6 items + header */
+    height: 450px;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+
+  .skill-score-col {
+    /* Fixed column box so score text & bar never shift horizontally */
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+  }
+}
+
 @media(max-width:900px){
     .competence-grid{
         grid-template-columns:1fr
@@ -258,10 +376,15 @@
 }
 
 @media(max-width:620px){
+    .assessment-reminder {
+        align-items: flex-start;
+        flex-direction: column;
+        margin: 12px;
+    }
     .competence-grid{
         padding:12px
     }
-    .pentagon-canvas{
+    .hexagon-canvas{
         min-height:330px
     }
 }

@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { apiRequest } from '../api'
+import type { Skill } from '../types/database'
+import { getMasteryRank } from '../skillMastery'
+import './Hexagon.css'
+
+interface SkillWithMastery extends Skill {
+  mastery: number | null
+  assessmentRequired?: boolean
+  children: SkillWithMastery[]
+}
+
+const layouts = [
+  { sector: 'info', code: 'INFO', color: '#3b82f6', light: '#dbeafe', polygon: '250,194 250,60 414.5,155 298.5,222', label: [314, 154] as [number, number] },
+  { sector: 'communication', code: 'COMM', color: '#f59e0b', light: '#fef3c7', polygon: '298.5,222 414.5,155 414.5,345 298.5,278', label: [366, 250] as [number, number] },
+  { sector: 'content', code: 'CREATE', color: '#10b981', light: '#d1fae5', polygon: '298.5,278 414.5,345 250,440 250,306', label: [314, 346] as [number, number] },
+  { sector: 'safety', code: 'SAFETY', color: '#eab308', light: '#fef9c3', polygon: '250,306 250,440 85.5,345 201.5,278', label: [186, 346] as [number, number] },
+  { sector: 'problem_solving', code: 'SOLVE', color: '#f43f5e', light: '#ffe4e6', polygon: '201.5,278 85.5,345 85.5,155 201.5,222', label: [134, 250] as [number, number] },
+  { sector: 'ai', code: 'AI', color: '#8b5cf6', light: '#ede9fe', polygon: '201.5,222 85.5,155 250,60 250,194', label: [186, 154] as [number, number] },
+]
+
+export default function Hexagon() {
+  const navigate = useNavigate()
+  const [sectors, setSectors] = useState<SkillWithMastery[]>([])
+  const [activeId, setActiveId] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let mounted = true
+    apiRequest<{ data: SkillWithMastery[] }>('/api/skills/sectors')
+      .then(({ data }) => {
+        if (mounted) {
+          setSectors(data)
+          setActiveId(data[0]?.id || '')
+        }
+      })
+      .catch(() => {
+        if (mounted) setSectors([])
+      })
+      .finally(() => {
+        if (mounted) setLoading(false)
+      })
+    return () => { mounted = false }
+  }, [])
+
+  const selectedSector = sectors.find(sector => sector.id === activeId) || sectors[0]
+  const selectedLayout = layouts.find(layout => layout.sector === selectedSector?.sector) || layouts[0]
+  const needsAssessment = sectors.some(sector => sector.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0))
+  const selectedNeedsAssessment = selectedSector?.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0) ?? false
+  const isLoggedIn = Boolean(localStorage.getItem('auth_token'))
+
+  return (
+    <section className="panel competence-panel">
+      <div className="panel-heading">
+        <div><h2>Kỹ năng số</h2></div>
+      </div>
+      {needsAssessment && !loading && (
+        <div className="assessment-reminder">
+          <div><strong>Hoàn thành đánh giá kỹ năng</strong><p>Điểm 0 hoặc chưa có điểm nghĩa là kỹ năng này chưa được đánh giá. Hãy trả lời câu hỏi để xác định cấp độ phù hợp.</p></div>
+          <button type="button" onClick={() => navigate(isLoggedIn ? '/assessment' : '/login')}>{isLoggedIn ? 'Làm đánh giá' : 'Đăng nhập để đánh giá'} →</button>
+        </div>
+      )}
+      {loading ? <p className="hexagon-loading">Đang tải kỹ năng...</p> : !sectors.length ? <p className="hexagon-loading">Chưa có dữ liệu kỹ năng.</p> : (
+        <div className="competence-grid">
+          <div className="hexagon-canvas">
+            <svg viewBox="0 0 500 500" role="img" aria-label="Sáu lĩnh vực năng lực số">
+              <polygon points="250,194 298.5,222 298.5,278 250,306 201.5,278 201.5,222" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.5" />
+              <text x="250" y="255" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="800">NĂNG LỰC SỐ</text>
+              {sectors.map((sector, index) => {
+                const layout = layouts.find(item => item.sector === sector.sector) || layouts[index % layouts.length]
+                return (
+                  <g
+                    key={sector.id}
+                    className={`skill-sector sector-${index + 1}${activeId === sector.id ? ' active-sector' : ''}`}
+                    onMouseEnter={() => setActiveId(sector.id)}
+                    onClick={() => navigate(`/skill/${sector.id}`)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        navigate(`/skill/${sector.id}`)
+                      }
+                    }}
+                    role="button"
+                    aria-label={`Mở kỹ năng ${sector.name}`}
+                    tabIndex={0}
+                  >
+                    <polygon className="sector-polygon" points={layout.polygon} fill={layout.color} />
+                    <g className="sector-label" transform={`translate(${layout.label[0]}, ${layout.label[1]})`}>
+                      <text x="0" y="-6" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800">0{index + 1} • {layout.code}</text>
+                      <text x="0" y="9" textAnchor="middle" fill={layout.light} fontSize="9" fontWeight="700">{sector.name}</text>
+                    </g>
+                  </g>
+                )
+              })}
+            </svg>
+          </div>
+
+          <div className="competence-inspector">
+            <div className="inspector-card" style={{ borderTopColor: selectedLayout.color }}>
+              <div className="inspector-meta">
+                <span style={{ background: selectedLayout.color }}>{selectedLayout.code}</span>
+                <strong>{selectedNeedsAssessment ? 'Cần hoàn thành đánh giá' : selectedSector.mastery === null ? 'Đăng nhập để xem mastery' : `${selectedSector.mastery}% mastery`}</strong>
+              </div>
+              <h3>{selectedSector.name}</h3>
+              <p>{selectedSector.description || 'Khám phá lĩnh vực năng lực và các kỹ năng thành phần.'}</p>
+              <button type="button" className="hexagon-open-skill" onClick={() => navigate(`/skill/${selectedSector.id}`)}>Xem kỹ năng →</button>
+            </div>
+
+            <div className="skill-and-score-list" aria-live="polite">
+              <div className="skill-list-heading"><span>Kỹ năng thành phần ({selectedSector.children.length})</span><strong>Mastery</strong></div>
+              {selectedSector.children.map((sub, index) => (
+                <button type="button" key={sub.id} className="skill-and-score-item skill-subskill-button" onClick={() => navigate(`/skill/${sub.id}`)}>
+                  <div className="skill-name" style={{ borderLeftColor: selectedLayout.color }}>
+                    <strong>{index + 1}. {sub.name}</strong>
+                    <span>{sub.assessmentRequired || sub.mastery === null || sub.mastery <= 0 ? 'Cần đánh giá' : `Rank ${getMasteryRank(sub.mastery)}`}</span>
+                  </div>
+                  <div className="skill-score-col">
+                    <div className="skill-score">{sub.assessmentRequired || sub.mastery === null || sub.mastery <= 0 ? 'Chưa đánh giá' : `${sub.mastery}%`}</div>
+                    <div className="score-bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={sub.mastery ?? 0}>
+                      <div className="score-bar-fill" style={{ width: `${sub.mastery ?? 0}%`, backgroundColor: selectedLayout.color }} />
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
