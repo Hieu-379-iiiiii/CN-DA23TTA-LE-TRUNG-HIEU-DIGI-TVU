@@ -26,7 +26,7 @@ export default function RegisterPage() {
         body: JSON.stringify({ name, email, password }),
       })
       localStorage.setItem('auth_token', response.data.token)
-      navigate('/')
+      navigate('/assessment')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Đăng ký thất bại')
     } finally {
