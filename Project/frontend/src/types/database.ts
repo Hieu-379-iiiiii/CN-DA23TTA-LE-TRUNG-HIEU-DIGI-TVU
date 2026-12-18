@@ -1,4 +1,5 @@
 export type ProgressStatus = 'not_started' | 'in_progress' | 'completed'
+export type CompetenceSector = 'info' | 'communication' | 'content' | 'safety' | 'problem_solving' | 'ai'
 
 export interface User {
   id: string
@@ -14,14 +15,19 @@ export interface User {
   scoreContentCreation: number
   scoreSafety: number
   scoreProblemSolving: number
+  scoreAi: number
 }
 
 export interface Skill {
   id: string
+  code: string
   name: string
   description?: string
+  sector?: CompetenceSector
+  position: number
   iconUrl?: string
   parentId?: string
+  children?: Skill[]
 }
 
 export interface Course {
