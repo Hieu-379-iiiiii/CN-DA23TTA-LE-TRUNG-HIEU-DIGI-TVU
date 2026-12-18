@@ -73,6 +73,17 @@ enum SkillTreeContentType {
   @@map("skill_tree_content_type_enum")
 }
 
+enum CompetenceSector {
+  info
+  communication
+  content
+  safety
+  problem_solving
+  ai
+
+  @@map("competence_sector_enum")
+}
+
 model User {
   id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email                 String              @unique @db.VarChar(255)
@@ -88,6 +99,7 @@ model User {
   scoreContentCreation  Int                 @default(0) @map("score_content_creation")
   scoreSafety           Int                 @default(0) @map("score_safety")
   scoreProblemSolving   Int                 @default(0) @map("score_problem_solving")
+  scoreAi               Int                 @default(0) @map("score_ai")
   createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   posts                 Post[]
   courses               Course[]
@@ -96,14 +108,18 @@ model User {
   testAttempts          TestAttempt[]
   skillTreeNodeProgress UserSkillTreeNodeProgress[]
   skillProgress         UserSkillProgress[]
+  skillAssessmentAttempts SkillAssessmentAttempt[]
 
   @@map("users")
 }
 
 model Skill {
   id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String           @unique @db.VarChar(100)
+  code        String           @unique @db.VarChar(50)
+  name        String           @unique @db.VarChar(150)
   description String?
+  sector      CompetenceSector?
+  position    Int              @default(0)
   iconUrl     String?          @map("icon_url") @db.VarChar(255)
   parentId    String?          @map("parent_id") @db.Uuid
   parent      Skill?           @relation("SkillParent", fields: [parentId], references: [id], onDelete: Cascade)
@@ -111,6 +127,7 @@ model Skill {
   treeNodes   SkillTreeNode[]
   skillTrees  SkillTreeSkill[]
   userProgress UserSkillProgress[]
+  assessmentPoints SkillAssessmentQuestionSkill[]
 
   @@map("skills")
 }
@@ -412,13 +429,76 @@ model UserSkillProgress {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   skillId   String   @map("skill_id") @db.Uuid
-  progress  Int      @default(0)
+  progress  Float    @default(0)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   skill     Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
 
   @@unique([userId, skillId])
   @@map("user_skill_progress")
+}
+
+model SkillAssessmentQuestion {
+  id           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  questionText String                       @map("question_text")
+  questionType String                       @default("single_choice") @map("question_type") @db.VarChar(20)
+  position     Int                          @default(0)
+  createdAt    DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  options      SkillAssessmentOption[]
+  skillPoints  SkillAssessmentQuestionSkill[]
+  answers      SkillAssessmentAnswer[]
+
+  @@map("skill_assessment_questions")
+}
+
+model SkillAssessmentOption {
+  id         String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  questionId String                  @map("question_id") @db.Uuid
+  optionText String                  @map("option_text")
+  isCorrect  Boolean                 @default(false) @map("is_correct")
+  position   Int                     @default(0)
+  question   SkillAssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("skill_assessment_options")
+}
+
+model SkillAssessmentQuestionSkill {
+  questionId String                  @map("question_id") @db.Uuid
+  skillId    String                  @map("skill_id") @db.Uuid
+  points     Int                     @default(1)
+  question   SkillAssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  skill      Skill                   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, skillId])
+  @@map("skill_assessment_question_skills")
+}
+
+model SkillAssessmentAttempt {
+  id                    String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                String                   @map("user_id") @db.Uuid
+  status                String                   @default("in_progress") @db.VarChar(20)
+  randomizedQuestionIds Json                     @default("[]") @map("randomized_question_ids") @db.JsonB
+  startedAt             DateTime                 @default(now()) @map("started_at") @db.Timestamptz(6)
+  submittedAt           DateTime?                @map("submitted_at") @db.Timestamptz(6)
+  user                  User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers               SkillAssessmentAnswer[]
+
+  @@index([userId, status])
+  @@map("skill_assessment_attempts")
+}
+
+model SkillAssessmentAnswer {
+  id         String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attemptId  String                  @map("attempt_id") @db.Uuid
+  questionId String                  @map("question_id") @db.Uuid
+  optionIds  Json                    @default("[]") @map("option_ids") @db.JsonB
+  answeredAt DateTime                @default(now()) @map("answered_at") @db.Timestamptz(6)
+  attempt    SkillAssessmentAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question   SkillAssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@map("skill_assessment_answers")
 }
 
 model Card {

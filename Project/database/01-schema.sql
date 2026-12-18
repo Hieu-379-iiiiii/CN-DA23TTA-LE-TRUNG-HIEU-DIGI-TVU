@@ -7,6 +7,7 @@ CREATE TYPE course_status_enum AS ENUM ('draft', 'published');
 CREATE TYPE course_access_mode_enum AS ENUM ('sequential', 'free');
 CREATE TYPE post_visibility_enum AS ENUM ('standalone', 'series', 'course');
 CREATE TYPE skill_tree_content_type_enum AS ENUM ('post', 'test');
+CREATE TYPE competence_sector_enum AS ENUM ('info', 'communication', 'content', 'safety', 'problem_solving', 'ai');
 
 -- USERS
 CREATE TABLE users (
@@ -26,6 +27,7 @@ CREATE TABLE users (
     score_content_creation INT NOT NULL DEFAULT 0,
     score_safety INT NOT NULL DEFAULT 0,
     score_problem_solving INT NOT NULL DEFAULT 0,
+    score_ai INT NOT NULL DEFAULT 0,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -33,10 +35,13 @@ CREATE TABLE users (
 -- SKILLS
 CREATE TABLE skills (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code VARCHAR(50) UNIQUE NOT NULL,
     name VARCHAR(100) UNIQUE NOT NULL,
     description TEXT,
     icon_url VARCHAR(255),
-    parent_id UUID REFERENCES skills(id) ON DELETE CASCADE
+    sector competence_sector_enum,
+    parent_id UUID REFERENCES skills(id) ON DELETE CASCADE,
+    position INT NOT NULL DEFAULT 0
 );
 
 -- TAGS
@@ -212,7 +217,7 @@ CREATE TABLE user_skill_progress (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
-    progress INT NOT NULL DEFAULT 0,
+    progress DOUBLE PRECISION NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (user_id, skill_id)
 );
@@ -271,6 +276,54 @@ CREATE TABLE test_attempt_answers (
     UNIQUE (attempt_id, question_id)
 );
 
+CREATE TABLE skill_assessment_questions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    question_text TEXT NOT NULL,
+    question_type VARCHAR(20) NOT NULL DEFAULT 'single_choice'
+        CHECK (question_type IN ('single_choice', 'multiple_choice')),
+    position INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE skill_assessment_options (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    question_id UUID NOT NULL REFERENCES skill_assessment_questions(id) ON DELETE CASCADE,
+    option_text TEXT NOT NULL,
+    is_correct BOOLEAN NOT NULL DEFAULT FALSE,
+    position INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE skill_assessment_question_skills (
+    question_id UUID NOT NULL REFERENCES skill_assessment_questions(id) ON DELETE CASCADE,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    points INT NOT NULL DEFAULT 1 CHECK (points > 0),
+    PRIMARY KEY (question_id, skill_id)
+);
+
+CREATE TABLE skill_assessment_attempts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'in_progress'
+        CHECK (status IN ('in_progress', 'submitted')),
+    randomized_question_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    submitted_at TIMESTAMPTZ
+);
+
+
+CREATE TABLE skill_assessment_answers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    attempt_id UUID NOT NULL REFERENCES skill_assessment_attempts(id) ON DELETE CASCADE,
+    question_id UUID NOT NULL REFERENCES skill_assessment_questions(id) ON DELETE CASCADE,
+    option_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    answered_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (attempt_id, question_id)
+);
+
+
+CREATE INDEX skill_assessment_attempts_user_status_idx
+    ON skill_assessment_attempts(user_id, status);
 CREATE INDEX idx_course_steps_course ON course_steps(course_id);
 CREATE INDEX idx_series_posts_series ON series_posts(series_id);
 CREATE INDEX idx_skill_tree_nodes_tree ON skill_tree_nodes(skill_tree_id);
