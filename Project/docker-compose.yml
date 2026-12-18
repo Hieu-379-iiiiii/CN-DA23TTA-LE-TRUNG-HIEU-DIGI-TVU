@@ -1,7 +1,7 @@
 services:
   db:
     image: pgvector/pgvector:pg16
-    container_name: digicompass-db
+    container_name: digi-tvu-db
     restart: unless-stopped
     env_file:
       - ./.env
@@ -23,8 +23,8 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: digicompass-backend
+      dockerfile: dockerfile
+    container_name: digi-tvu-backend
     restart: unless-stopped
     env_file:
       - ./.env
@@ -46,13 +46,14 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
+      - ./backups:/backups
     command: npm run start
 
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-    container_name: digicompass-frontend
+      dockerfile: dockerfile
+    container_name: digi-tvu-frontend
     restart: unless-stopped
     env_file:
       - ./.env
