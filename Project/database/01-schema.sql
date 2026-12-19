@@ -9,14 +9,24 @@ CREATE TYPE post_visibility_enum AS ENUM ('standalone', 'series', 'course');
 CREATE TYPE skill_tree_content_type_enum AS ENUM ('post', 'test');
 CREATE TYPE competence_sector_enum AS ENUM ('info', 'communication', 'content', 'safety', 'problem_solving', 'ai');
 
--- USERS
+-- UNITS AND USERS
+CREATE TABLE units (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code VARCHAR(50) UNIQUE NOT NULL,
+    name VARCHAR(150) UNIQUE NOT NULL,
+    bias_vector DOUBLE PRECISION[] NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT units_bias_vector_length CHECK (cardinality(bias_vector) = 24)
+);
+COMMENT ON COLUMN units.bias_vector IS '24 normalized weights ordered by skill parent position, then leaf position: INFO(3), COMM(6), CREATE(4), SAFETY(4), SOLVE(4), AI(3).';
+
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
     name VARCHAR(255),
     role role_enum NOT NULL DEFAULT 'user',
-    major VARCHAR(100),
+    unit_id UUID REFERENCES units(id) ON DELETE SET NULL,
     year_of_study INT,
     avatar_url TEXT,
     description TEXT,
@@ -28,6 +38,11 @@ CREATE TABLE users (
     score_safety INT NOT NULL DEFAULT 0,
     score_problem_solving INT NOT NULL DEFAULT 0,
     score_ai INT NOT NULL DEFAULT 0,
+    CONSTRAINT users_score_limits CHECK (
+        score_info_data BETWEEN 0 AND 100 AND score_com_collab BETWEEN 0 AND 100 AND
+        score_content_creation BETWEEN 0 AND 100 AND score_safety BETWEEN 0 AND 100 AND
+        score_problem_solving BETWEEN 0 AND 100 AND score_ai BETWEEN 0 AND 100
+    ),
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -58,10 +73,36 @@ CREATE TABLE courses (
     slug VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
     image_url TEXT,
+    level INT NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 8),
     access_mode course_access_mode_enum NOT NULL DEFAULT 'sequential',
     status course_status_enum NOT NULL DEFAULT 'draft',
     created_by UUID REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE course_skill_targets (
+    course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    level INT NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 8),
+    max_progress INT NOT NULL DEFAULT 100 CHECK (max_progress BETWEEN 0 AND 100),
+    increase_amount INT NOT NULL DEFAULT 0 CHECK (increase_amount BETWEEN 0 AND 100),
+    PRIMARY KEY (course_id, skill_id)
+);
+
+CREATE TABLE course_completion_awards (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    awarded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, course_id)
+);
+
+CREATE TABLE user_course_skill_awards (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    awarded_amount DOUBLE PRECISION NOT NULL CHECK (awarded_amount > 0 AND awarded_amount <= 100),
+    PRIMARY KEY (user_id, course_id, skill_id)
 );
 
 -- POSTS + SERIES
@@ -71,6 +112,7 @@ CREATE TABLE posts (
     slug VARCHAR(255) UNIQUE NOT NULL,
     content TEXT NOT NULL,
     image_url TEXT,
+    level INT NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 8),
     author_id UUID REFERENCES users(id) ON DELETE SET NULL,
     visibility post_visibility_enum NOT NULL DEFAULT 'standalone',
     course_id UUID REFERENCES courses(id) ON DELETE SET NULL,
@@ -81,6 +123,13 @@ CREATE TABLE post_tags (
     post_id UUID REFERENCES posts(id) ON DELETE CASCADE,
     tag_id UUID REFERENCES tags(id) ON DELETE CASCADE,
     PRIMARY KEY (post_id, tag_id)
+);
+
+CREATE TABLE post_skill_targets (
+    post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    level INT NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 8),
+    PRIMARY KEY (post_id, skill_id)
 );
 
 CREATE TABLE series (
@@ -337,3 +386,6 @@ CREATE INDEX idx_skill_tree_connections_tree ON skill_tree_connections(skill_tre
 CREATE INDEX idx_skill_tree_node_contents_node ON skill_tree_node_contents(node_id);
 CREATE INDEX idx_user_skill_node_progress_user ON user_skill_tree_node_progress(user_id);
 CREATE INDEX idx_user_skill_progress_user ON user_skill_progress(user_id);
+CREATE INDEX idx_users_unit_id ON users(unit_id);
+CREATE INDEX idx_courses_level_status ON courses(level, status);
+CREATE INDEX idx_posts_level ON posts(level);

@@ -1,3 +1,2 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; -- Imma try this out, I'm not an expert... I mean I'm 4th year, but hey!
 CREATE EXTENSION IF NOT EXISTS "pgcrypto"; -- I'm learning, constantly... Please hire me, I need a J*b
-CREATE EXTENSION IF NOT EXISTS "vector";

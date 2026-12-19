@@ -75,6 +75,10 @@
     gap: 24px;
 }
 
+.home-page > .page-heading {
+    margin-bottom: 0;
+}
+
 .home-section {
     background: #fff;
     border: 1.5px solid #e2e8f0;

@@ -59,10 +59,11 @@ async function recalculateTreeProgress(userId, treeId) {
 }
 
 async function recalculateUserSkillMastery(userId) {
-  const [skills, nodes, nodeProgress] = await Promise.all([
+  const [skills, nodes, nodeProgress, courseAwards] = await Promise.all([
     prisma.skill.findMany({ select: { id: true, parentId: true, position: true } }),
     prisma.skillTreeNode.findMany({ select: { id: true, skillId: true } }),
     prisma.userSkillTreeNodeProgress.findMany({ where: { userId }, select: { nodeId: true, progress: true } }),
+    prisma.userCourseSkillAward.findMany({ where: { userId }, select: { skillId: true, awardedAmount: true } }),
   ]);
   const childrenByParent = new Map();
   for (const skill of skills) {
@@ -98,8 +99,13 @@ async function recalculateUserSkillMastery(userId) {
   };
 
   for (const skill of skills) calculateMastery(skill.id);
+  const bonusBySkill = new Map();
+  for (const award of courseAwards) {
+    bonusBySkill.set(award.skillId, (bonusBySkill.get(award.skillId) || 0) + award.awardedAmount);
+  }
   await Promise.all(skills.map(skill => {
-    const progress = masteryBySkill.get(skill.id) || 0;
+    const baseProgress = masteryBySkill.get(skill.id) || 0;
+    const progress = Math.min(100, baseProgress + (bonusBySkill.get(skill.id) || 0));
     return prisma.userSkillProgress.upsert({
       where: { userId_skillId: { userId, skillId: skill.id } },
       update: { progress },

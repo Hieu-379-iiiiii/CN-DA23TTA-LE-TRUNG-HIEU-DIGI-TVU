@@ -29,8 +29,8 @@ services:
     env_file:
       - ./.env
     environment:
-      NODE_ENV: development
-      PORT: ${BACKEND_PORT:-5000}
+      NODE_ENV: production
+      PORT: 5000
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}
       DB_USER: ${POSTGRES_USER}
@@ -38,36 +38,62 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DATABASE_URL: ${DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET}
+      OTP_SERVICE_URL: ${OTP_SERVICE_URL:-http://otp-service:5100}
+      OTP_SERVICE_API_KEY: ${OTP_SERVICE_API_KEY:-replace-with-a-long-random-secret}
+      BACKEND_PUBLIC_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "${BACKEND_PORT:-5000}:${BACKEND_PORT:-5000}"
+      otp-service:
+        condition: service_healthy
     volumes:
       - ./backend:/app
       - /app/node_modules
       - ./backups:/backups
     command: npm run start
 
-  frontend:
+  otp-service:
     build:
-      context: ./frontend
-      dockerfile: dockerfile
-    container_name: digi-tvu-frontend
+      context: ./otp-service
+      dockerfile: Dockerfile
+    container_name: digi-tvu-otp-service
     restart: unless-stopped
     env_file:
       - ./.env
     environment:
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:${BACKEND_PORT:-5000}}
-      VITE_BACKEND_URL: ${VITE_BACKEND_URL:-http://localhost:${BACKEND_PORT:-5000}}
-      VITE_TINYMCE_API_KEY: ${VITE_TINYMCE_API_KEY:-}
+      PORT: 5100
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-${SMTP_USER:-}}
+      OTP_SERVICE_API_KEY: ${OTP_SERVICE_API_KEY:-replace-with-a-long-random-secret}
+      SQLITE_PATH: /data/otp.sqlite
+    volumes:
+      - otp_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/}
+        VITE_TINYMCE_API_KEY: ${VITE_TINYMCE_API_KEY:-}
+    container_name: digi-tvu-nginx
+    restart: unless-stopped
     depends_on:
       - backend
     ports:
-      - "${FRONTEND_PORT:-5173}:5173"
+      - "${NGINX_PORT:-8080}:80"
     volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    command: npm run dev -- --host 0.0.0.0
+      - nginx_cache:/var/cache/nginx
+
 volumes:
   postgres_data:
+  otp_data:
+  nginx_cache:

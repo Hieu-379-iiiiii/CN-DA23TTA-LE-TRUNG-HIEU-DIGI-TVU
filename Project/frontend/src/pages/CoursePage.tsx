@@ -11,6 +11,8 @@ interface CourseProgress {
   status: 'not_started' | 'in_progress' | 'completed'
 }
 
+type AssessmentStatus = 'checking' | 'login-required' | 'assessment-required' | 'complete' | 'unavailable'
+
 function safeProgress(value: number | undefined) {
   return value === undefined ? 0 : Math.max(0, Math.min(100, Math.round(value)))
 }
@@ -23,13 +25,13 @@ export default function CoursePage() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<'all' | 'in_progress' | 'completed'>('all')
-  const [needsAssessment, setNeedsAssessment] = useState(false)
+  const [assessmentStatus, setAssessmentStatus] = useState<AssessmentStatus>(() => localStorage.getItem('auth_token') ? 'checking' : 'login-required')
 
   useEffect(() => {
     if (localStorage.getItem('auth_token')) {
       apiRequest<{ data: { children: { mastery: number | null; assessmentRequired?: boolean }[] }[] }>('/api/skills/sectors')
-        .then(({ data }) => setNeedsAssessment(data.some(sector => sector.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0))))
-        .catch(() => setNeedsAssessment(false))
+        .then(({ data }) => setAssessmentStatus(data.some(sector => sector.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0)) ? 'assessment-required' : 'complete'))
+        .catch(() => setAssessmentStatus('unavailable'))
     }
 
     if (courseId) {
@@ -57,6 +59,12 @@ export default function CoursePage() {
     })
   }, [courseId])
 
+  const assessmentReminder = assessmentStatus === 'login-required' ? (
+    <section className="course-assessment-reminder"><div><strong>Đăng nhập để theo dõi kỹ năng</strong><p>Đăng nhập để xem tiến độ và trạng thái khảo sát kỹ năng của bạn.</p></div><button type="button" onClick={() => navigate('/login')}>Đăng nhập →</button></section>
+  ) : assessmentStatus === 'assessment-required' ? (
+    <section className="course-assessment-reminder"><div><strong>Bạn chưa hoàn thành khảo sát kỹ năng</strong><p>Hãy trả lời khảo sát cho các kỹ năng còn thiếu để cá nhân hóa lộ trình học.</p></div><button type="button" onClick={() => navigate('/assessment')}>Làm khảo sát →</button></section>
+  ) : null
+
   if (courseId) {
     if (!selectedCourse) {
       return <section className="course-detail"><p>{error || 'Đang tải khóa học...'}</p></section>
@@ -80,7 +88,7 @@ export default function CoursePage() {
           </div>
         </section>
 
-        {needsAssessment && <section className="course-assessment-reminder"><div><strong>Chưa hoàn thành đánh giá kỹ năng</strong><p>Hãy trả lời câu hỏi cho các kỹ năng chưa có điểm để cá nhân hóa lộ trình học.</p></div><button type="button" onClick={() => navigate('/assessment')}>Làm đánh giá →</button></section>}
+        {assessmentReminder}
 
         <section className="course-lessons-panel panel">
           <div className="panel-heading"><div><h2>Nội dung khóa học</h2><p>{selectedCourse.completedItemCount || 0}/{selectedCourse.totalItemCount || 0} bài đã hoàn thành</p></div></div>
@@ -104,7 +112,7 @@ export default function CoursePage() {
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#f43f5e']
   return <>
     <section className="page-heading"><div><h1>Khóa học của tôi</h1><p>Tiếp tục lộ trình học tập và hoàn thành các bài đánh giá.</p></div></section>
-    {needsAssessment && <section className="course-assessment-reminder"><div><strong>Chưa hoàn thành đánh giá kỹ năng</strong><p>Hãy trả lời câu hỏi cho các kỹ năng chưa có điểm để cá nhân hóa lộ trình học.</p></div><button type="button" onClick={() => navigate('/assessment')}>Làm đánh giá →</button></section>}
+    {assessmentReminder}
     <section className="panel course-library">
       <div className="course-toolbar">
         <div><h2>Khóa học đang học</h2><p>Sắp xếp theo hoạt động gần đây</p></div>

@@ -7,7 +7,7 @@ import SkillTreeListingPage from './SkillTreeListingPage'
 import SkillAssessmentEditorPage from './SkillAssessmentEditorPage'
 import './DashboardPage.css'
 
-type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users' | 'skill_trees' | 'skill_assessments'
+type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users' | 'units' | 'skill_trees' | 'skill_assessments'
 
 type Field = {
   key: string
@@ -51,6 +51,11 @@ const entities: Record<Exclude<EntityKey, 'skill_assessments'>, { label: string;
   users: { label: 'Người dùng', endpoint: '/api/users', fields: [
     { key: 'name', label: 'Họ tên' }, { key: 'email', label: 'Email' },
     { key: 'role', label: 'Vai trò', type: 'select', options: ['user', 'admin'], required: true },
+  ] },
+  units: { label: 'Đơn vị & vector bias', endpoint: '/api/units', fields: [
+    { key: 'code', label: 'Mã đơn vị' },
+    { key: 'name', label: 'Tên đơn vị' },
+    { key: 'biasVector', label: '24 trọng số bias (mảng JSON)', type: 'textarea', required: true },
   ] },
 }
 
@@ -125,10 +130,19 @@ export default function DashboardPage() {
     if (!config) return
     const form = new FormData(event.currentTarget)
     const data: Record<string, unknown> = {}
-    config.fields.forEach(field => {
+    let invalidVector = false
+    config.fields.filter(field => active !== 'units' || field.key === 'biasVector').forEach(field => {
       const value = String(form.get(field.key) || '').trim()
-      if (value !== '') data[field.key] = field.type === 'number' ? Number(value) : value
+      if (value !== '') {
+        if (active === 'units' && field.key === 'biasVector') {
+          try { data[field.key] = JSON.parse(value) } catch { invalidVector = true }
+        } else data[field.key] = field.type === 'number' ? Number(value) : value
+      }
     })
+    if (invalidVector) {
+      setError('Vector bias phải là mảng JSON có đúng 24 số từ 0 đến 1')
+      return
+    }
     if (active === 'courses' && !data.imageUrl) data.imageUrl = placeholder
 
     try {
@@ -175,6 +189,7 @@ export default function DashboardPage() {
         <nav aria-label="CMS menu">
           <button className={!params.get('entity') || active === 'posts' ? 'active' : ''} onClick={() => selectEntity('posts')}>Bài viết</button>
           <button className={active === 'courses' ? 'active' : ''} onClick={() => selectEntity('courses')}>Khóa học</button>
+          <button className={active === 'units' ? 'active' : ''} onClick={() => selectEntity('units')}>Đơn vị gợi ý</button>
           <button className={active === 'skills' ? 'active' : ''} onClick={() => selectEntity('skills')}>Kỹ năng</button>
           <button className={active === 'tags' ? 'active' : ''} onClick={() => selectEntity('tags')}>Thẻ</button>
           <button className={active === 'series' ? 'active' : ''} onClick={() => selectEntity('series')}>Chuỗi bài</button>
@@ -207,7 +222,7 @@ export default function DashboardPage() {
         {active === 'skills' ? <SkillsListingPage /> : active === 'skill_trees' ? <SkillTreeListingPage /> : active === 'skill_assessments' ? <SkillAssessmentEditorPage /> : config && <section className="cms-panel">
           <div className="cms-panel-heading">
             <div><span>Dữ liệu</span><h2>{config.label}</h2></div>
-            {active !== 'users' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
+            {active !== 'users' && active !== 'units' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
           </div>
 
           {error && <p className="cms-error">{error}</p>}
@@ -218,8 +233,11 @@ export default function DashboardPage() {
                 <tbody>
                   {rows.map(row => (
                     <tr key={String(row.id)}>
-                      {config.fields.slice(0, 4).map(field => <td key={field.key}>{String(row[field.key] ?? '—')}</td>)}
-                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : active === 'courses' ? navigate(`/dashboard/course/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
+                      {config.fields.slice(0, 4).map(field => {
+                        const value = row[field.key]
+                        return <td key={field.key}>{field.key === 'biasVector' && Array.isArray(value) ? `${value.length} trọng số · ${(value as number[]).slice(0, 3).map(item => item.toFixed(2)).join(', ')}…` : String(value ?? '—')}</td>
+                      })}
+                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : active === 'courses' ? navigate(`/dashboard/course/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && active !== 'units' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
                     </tr>
                   ))}
                   {!rows.length && <tr><td colSpan={5} className="cms-empty">Chưa có dữ liệu</td></tr>}
@@ -232,16 +250,17 @@ export default function DashboardPage() {
         {active !== 'posts' && active !== 'tests' && active !== 'skill_trees' && active !== 'skill_assessments' && (creating || editing) && config && (
           <div className="cms-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null) }}>
             <form className="cms-modal" onSubmit={saveRecord}>
-              <div className="cms-modal-heading"><div><span>{editing?.id ? 'Chỉnh sửa' : 'Tạo mới'}</span><h2>{config.label}</h2></div><button type="button" onClick={() => { setEditing(null); setCreating(false) }}>×</button></div>
+              <div className="cms-modal-heading"><div><span>{editing?.id ? 'Chỉnh sửa' : 'Tạo mới'}</span><h2>{active === 'units' ? String(editing?.name || config.label) : config.label}</h2></div><button type="button" onClick={() => { setEditing(null); setCreating(false) }}>×</button></div>
               <div className="cms-form-grid">
-                {config.fields.map(field => (
+                {config.fields.filter(field => active !== 'units' || field.key === 'biasVector').map(field => (
                   <label key={field.key} className={field.type === 'textarea' ? 'full' : ''}>{field.label}
-                    {field.type === 'textarea' ? <textarea name={field.key} defaultValue={String(editing?.[field.key] ?? (active === 'courses' ? (field.key === 'imageUrl' ? placeholder : '') : ''))} required={field.required} rows={5} /> :
+                    {field.type === 'textarea' ? <textarea name={field.key} defaultValue={active === 'units' && field.key === 'biasVector' ? JSON.stringify(editing?.[field.key] ?? [], null, 2) : String(editing?.[field.key] ?? (active === 'courses' ? (field.key === 'imageUrl' ? placeholder : '') : ''))} required={field.required} rows={active === 'units' ? 12 : 5} /> :
                     field.type === 'select' ? <select name={field.key} defaultValue={String(editing?.[field.key] ?? 'user')} required={field.required}>{field.options?.map(option => <option key={option} value={option}>{option}</option>)}</select> :
                     <input name={field.key} type={field.type || 'text'} defaultValue={String(editing?.[field.key] ?? (active === 'courses' ? (field.key === 'imageUrl' ? placeholder : '') : ''))} required={field.required} />}
                   </label>
                 ))}
               </div>
+              {active === 'units' && <p className="cms-empty">24 chiều theo thứ tự: INFO (3), COMM (6), CREATE (4), SAFETY (4), SOLVE (4), AI (3). Mỗi trọng số phải nằm trong khoảng 0–1.</p>}
               <div className="cms-modal-actions"><button type="button" className="cms-secondary" onClick={() => { setEditing(null); setCreating(false) }}>Hủy</button><button type="submit" className="cms-save">Lưu</button></div>
             </form>
           </div>

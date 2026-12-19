@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from '../api'
-import type { User } from '../types/database'
+import type { Unit, User } from '../types/database'
 import userPlaceholder from '../assets/user_placeholder.jpeg'
 import ImageUploader from '../components/ImageUploader'
 import Hexagon from '../components/Hexagon'
@@ -13,7 +13,8 @@ export default function UserPage() {
   const isEditing = mode === 'edit'
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [name, setName] = useState('')
-  const [major, setMajor] = useState('')
+  const [units, setUnits] = useState<Unit[]>([])
+  const [unitId, setUnitId] = useState('')
   const [yearOfStudy, setYearOfStudy] = useState('')
   const [description, setDescription] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
@@ -22,12 +23,13 @@ export default function UserPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    apiRequest<{ data: Unit[] }>('/api/units').then(({ data }) => setUnits(data)).catch(() => setUnits([]))
     apiRequest<{ data: User }>('/api/users/me')
       .then(response => {
         const user = response.data
         setCurrentUser(user)
         setName(user.name || '')
-        setMajor(user.major || '')
+        setUnitId(user.unitId || '')
         setYearOfStudy(user.yearOfStudy?.toString() || '')
         setDescription(user.description || '')
         setAvatarUrl(user.avatarUrl || '')
@@ -47,7 +49,7 @@ export default function UserPage() {
         method: 'PATCH',
         body: JSON.stringify({
           name: name.trim(),
-          major: major.trim(),
+          unitId: unitId || null,
           yearOfStudy: yearOfStudy ? Number(yearOfStudy) : null,
           description: description.trim(),
           avatarUrl,
@@ -88,7 +90,7 @@ export default function UserPage() {
           <ImageUploader label="Ảnh đại diện" value={avatarUrl} onChange={setAvatarUrl} compact />
 
           <label>Họ và tên<input value={name} onChange={event => setName(event.target.value)} maxLength={255} placeholder="Tên của bạn" /></label>
-          <label>Ngành học<input value={major} onChange={event => setMajor(event.target.value)} maxLength={100} placeholder="Ví dụ: Công nghệ thông tin" /></label>
+          <label>Đơn vị đào tạo<select value={unitId} onChange={event => setUnitId(event.target.value)}><option value="">Chưa chọn đơn vị</option>{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></label>
           <label>Năm học<input type="number" min="1" max="12" value={yearOfStudy} onChange={event => setYearOfStudy(event.target.value)} placeholder="Ví dụ: 3" /></label>
           <label>Giới thiệu<textarea value={description} onChange={event => setDescription(event.target.value)} rows={5} placeholder="Viết đôi nét về bản thân..." /></label>
 
@@ -125,7 +127,7 @@ export default function UserPage() {
         </div>
         <dl className="user-details">
           <div><dt>Email</dt><dd>{currentUser.email || 'Chưa cập nhật'}</dd></div>
-          <div><dt>Ngành học</dt><dd>{currentUser.major || 'Chưa cập nhật'}</dd></div>
+          <div><dt>Đơn vị đào tạo</dt><dd>{currentUser.unit?.name || 'Chưa chọn đơn vị'}</dd></div>
           <div><dt>Năm học</dt><dd>{currentUser.yearOfStudy ? `Năm ${currentUser.yearOfStudy}` : 'Chưa cập nhật'}</dd></div>
           <div><dt>Vai trò</dt><dd>{currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</dd></div>
         </dl>

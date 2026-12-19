@@ -173,6 +173,7 @@
 }
 
 .profile-edit-form input,
+.profile-edit-form select,
 .profile-edit-form textarea {
     width: 100%;
     box-sizing: border-box;
@@ -182,6 +183,25 @@
     font: inherit;
     font-weight: 500;
     resize: vertical;
+}
+
+.profile-edit-form select {
+        min-height: 46px;
+        padding-right: 38px;
+        appearance: none;
+        background-color: #fff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        cursor: pointer;
+}
+
+.profile-edit-form input:focus,
+.profile-edit-form select:focus,
+.profile-edit-form textarea:focus {
+        border-color: #3b82f6;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, .12);
 }
 
 .profile-save-button {

@@ -46,19 +46,25 @@ export default function Hexagon() {
 
   const selectedSector = sectors.find(sector => sector.id === activeId) || sectors[0]
   const selectedLayout = layouts.find(layout => layout.sector === selectedSector?.sector) || layouts[0]
-  const needsAssessment = sectors.some(sector => sector.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0))
-  const selectedNeedsAssessment = selectedSector?.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0) ?? false
   const isLoggedIn = Boolean(localStorage.getItem('auth_token'))
+  const needsAssessment = isLoggedIn && sectors.some(sector => sector.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0))
+  const selectedNeedsAssessment = isLoggedIn && (selectedSector?.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0) ?? false)
 
   return (
     <section className="panel competence-panel">
       <div className="panel-heading">
         <div><h2>Kỹ năng số</h2></div>
       </div>
+      {!loading && !isLoggedIn && (
+        <div className="assessment-reminder">
+          <div><strong>Đăng nhập để theo dõi kỹ năng</strong><p>Tiến độ và trạng thái khảo sát chỉ hiển thị sau khi bạn đăng nhập.</p></div>
+          <button type="button" onClick={() => navigate('/login')}>Đăng nhập →</button>
+        </div>
+      )}
       {needsAssessment && !loading && (
         <div className="assessment-reminder">
-          <div><strong>Hoàn thành đánh giá kỹ năng</strong><p>Điểm 0 hoặc chưa có điểm nghĩa là kỹ năng này chưa được đánh giá. Hãy trả lời câu hỏi để xác định cấp độ phù hợp.</p></div>
-          <button type="button" onClick={() => navigate(isLoggedIn ? '/assessment' : '/login')}>{isLoggedIn ? 'Làm đánh giá' : 'Đăng nhập để đánh giá'} →</button>
+          <div><strong>Hoàn thành khảo sát kỹ năng</strong><p>Bạn đã đăng nhập nhưng còn kỹ năng chưa được khảo sát. Hãy trả lời câu hỏi để xác định cấp độ phù hợp.</p></div>
+          <button type="button" onClick={() => navigate('/assessment')}>Làm khảo sát →</button>
         </div>
       )}
       {loading ? <p className="hexagon-loading">Đang tải kỹ năng...</p> : !sectors.length ? <p className="hexagon-loading">Chưa có dữ liệu kỹ năng.</p> : (
@@ -100,7 +106,7 @@ export default function Hexagon() {
             <div className="inspector-card" style={{ borderTopColor: selectedLayout.color }}>
               <div className="inspector-meta">
                 <span style={{ background: selectedLayout.color }}>{selectedLayout.code}</span>
-                <strong>{selectedNeedsAssessment ? 'Cần hoàn thành đánh giá' : selectedSector.mastery === null ? 'Đăng nhập để xem mastery' : `${selectedSector.mastery}% mastery`}</strong>
+                <strong>{!isLoggedIn ? 'Đăng nhập để xem bậc kỹ năng' : selectedNeedsAssessment ? 'Chưa hoàn thành khảo sát' : `Bậc kỹ năng: ${selectedSector.mastery}%`}</strong>
               </div>
               <h3>{selectedSector.name}</h3>
               <p>{selectedSector.description || 'Khám phá lĩnh vực năng lực và các kỹ năng thành phần.'}</p>
@@ -108,15 +114,15 @@ export default function Hexagon() {
             </div>
 
             <div className="skill-and-score-list" aria-live="polite">
-              <div className="skill-list-heading"><span>Kỹ năng thành phần ({selectedSector.children.length})</span><strong>Mastery</strong></div>
+              <div className="skill-list-heading"><span>Kỹ năng thành phần ({selectedSector.children.length})</span><strong>Bậc</strong></div>
               {selectedSector.children.map((sub, index) => (
                 <button type="button" key={sub.id} className="skill-and-score-item skill-subskill-button" onClick={() => navigate(`/skill/${sub.id}`)}>
                   <div className="skill-name" style={{ borderLeftColor: selectedLayout.color }}>
                     <strong>{index + 1}. {sub.name}</strong>
-                    <span>{sub.assessmentRequired || sub.mastery === null || sub.mastery <= 0 ? 'Cần đánh giá' : `Rank ${getMasteryRank(sub.mastery)}`}</span>
+                    <span>{!isLoggedIn ? 'Đăng nhập để xem' : sub.assessmentRequired || sub.mastery === null || sub.mastery <= 0 ? 'Chưa khảo sát' : `Bậc ${getMasteryRank(sub.mastery)}`}</span>
                   </div>
                   <div className="skill-score-col">
-                    <div className="skill-score">{sub.assessmentRequired || sub.mastery === null || sub.mastery <= 0 ? 'Chưa đánh giá' : `${sub.mastery}%`}</div>
+                    <div className="skill-score">{!isLoggedIn ? '—' : sub.assessmentRequired || sub.mastery === null || sub.mastery <= 0 ? 'Chưa khảo sát' : `${sub.mastery}%`}</div>
                     <div className="score-bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={sub.mastery ?? 0}>
                       <div className="score-bar-fill" style={{ width: `${sub.mastery ?? 0}%`, backgroundColor: selectedLayout.color }} />
                     </div>

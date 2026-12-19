@@ -1,12 +1,28 @@
 export type ProgressStatus = 'not_started' | 'in_progress' | 'completed'
 export type CompetenceSector = 'info' | 'communication' | 'content' | 'safety' | 'problem_solving' | 'ai'
+export type ContentLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export interface SkillLevelTarget {
+  skillId: string
+  level: ContentLevel
+  maxProgress?: number
+  increaseAmount?: number
+  skill?: Pick<Skill, 'id' | 'name' | 'parentId'>
+}
+
+export interface Unit {
+  id: string
+  code: string
+  name: string
+  biasVector: number[]
+}
 
 export interface User {
   id: string
   email: string
   name?: string
   role: 'admin' | 'user'
-  major?: string
+  unitId?: string | null
+  unit?: Pick<Unit, 'id' | 'code' | 'name'> | null
   yearOfStudy?: number
   avatarUrl?: string
   description?: string
@@ -36,6 +52,8 @@ export interface Course {
   slug: string
   description?: string
   imageUrl?: string
+  level?: ContentLevel
+  skillTargets?: SkillLevelTarget[]
   completionPercentage?: number
   status?: ProgressStatus | 'draft' | 'published'
   steps?: CourseStepDetail[]
@@ -55,6 +73,8 @@ export interface Post {
   slug: string
   content: string
   imageUrl?: string
+  level?: ContentLevel
+  skillTargets?: SkillLevelTarget[]
   authorId?: string
   tags?: Array<{ id: string; name: string; slug: string }>
   createdAt?: string

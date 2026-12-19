@@ -30,8 +30,11 @@ const uploads = require('./routes/uploads');
 const search = require('./controllers/search_controller');
 const prisma = require('./lib/prisma');
 const { authenticate, requireAdmin } = require('./middleware/auth');
+const optionalAuthenticate = require('./middleware/optionalAuth');
 const testAttempts = require('./routes/test_attempts');
 const skillTreeConnections = require('./routes/skill_tree_connections');
+const recommendations = require('./routes/recommendations');
+const units = require('./routes/units');
 
 const app = express();
 
@@ -43,13 +46,15 @@ app.use(cookieParser());
 app.use('/uploads', express.static(require('path').join(__dirname, 'uploads')));
 
 app.use('/api/users', users);
+app.use('/api/units', units);
+app.use('/api/recommendations', recommendations);
 
-app.get('/api/search', search.searchAll);
-app.get('/api/search/posts', search.searchPosts);
-app.get('/api/search/courses', search.searchCourses);
-app.get('/api/search/skills', search.searchSkills);
-app.get('/api/search/series', search.searchSeries);
-app.get('/api/search/tests', search.searchTests);
+app.get('/api/search', optionalAuthenticate, search.searchAll);
+app.get('/api/search/posts', optionalAuthenticate, search.searchPosts);
+app.get('/api/search/courses', optionalAuthenticate, search.searchCourses);
+app.get('/api/search/skills', optionalAuthenticate, search.searchSkills);
+app.get('/api/search/series', optionalAuthenticate, search.searchSeries);
+app.get('/api/search/tests', optionalAuthenticate, search.searchTests);
 app.get('/api/posts/newest', search.newestPosts);
 app.get('/api/courses/newest', search.newestCourses);
 app.get('/api/series/newest', search.newestSeries);

@@ -2,9 +2,12 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const optionalAuthenticate = require('../middleware/optionalAuth');
 const { authenticate, requireAdmin } = require('../middleware/auth');
+const { normalizeCourseSkillTargets, saveCourseSkillTargets } = require('../lib/content_targets');
+const { awardCourseCompletion } = require('../lib/course_awards');
 
 const router = express.Router();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function isValidLevel(level) { return Number.isInteger(level) && level >= 1 && level <= 8; }
 
 function slugify(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
@@ -51,6 +54,7 @@ async function loadStructure(courseId) {
         include: { items: { orderBy: { stepNumber: 'asc' }, include: { post: true, test: { include: { questions: { include: { options: true } } } } } } },
       },
       testLinks: { include: { test: { include: { questions: { include: { options: true } } } } } },
+      skillTargets: { include: { skill: { select: { id: true, name: true, parentId: true } } } },
     },
   });
   if (!course) return null;
@@ -179,10 +183,13 @@ router.post('/', authenticate, requireAdmin, async (req, res, next) => {
   try {
     const body = req.body || {};
     if (!body.title?.trim()) return res.status(400).json({ success: false, message: 'Title is required' });
+    if (body.level !== undefined && !isValidLevel(body.level)) return res.status(400).json({ success: false, message: 'level must be an integer from 1 to 8' });
+    const skillTargets = normalizeCourseSkillTargets(body.skillTargets, body.level || 1);
     const slug = body.slug?.trim() ? await uniqueCourseSlug(body.slug.trim()) : await uniqueCourseSlug(body.title.trim());
     const course = await prisma.$transaction(async tx => {
-      const created = await tx.course.create({ data: { title: body.title.trim(), slug, description: body.description || null, imageUrl: body.imageUrl || null, status: body.status === 'published' ? 'published' : 'draft', accessMode: body.accessMode === 'free' ? 'free' : 'sequential', createdBy: req.user.sub } });
+      const created = await tx.course.create({ data: { title: body.title.trim(), slug, description: body.description || null, imageUrl: body.imageUrl || null, level: body.level || 1, status: body.status === 'published' ? 'published' : 'draft', accessMode: body.accessMode === 'free' ? 'free' : 'sequential', createdBy: req.user.sub } });
       await saveStructure(tx, created.id, body.sections || [], body.testIds || []);
+      await saveCourseSkillTargets(tx, created.id, skillTargets);
       return created;
     });
     res.status(201).json({ success: true, data: course });
@@ -194,10 +201,13 @@ router.put('/:id', authenticate, requireAdmin, async (req, res, next) => {
     const existing = await prisma.course.findUnique({ where: { id: req.params.id } });
     if (!existing) return res.status(404).json({ success: false, message: 'Course not found' });
     const body = req.body || {};
+    if (body.level !== undefined && !isValidLevel(body.level)) return res.status(400).json({ success: false, message: 'level must be an integer from 1 to 8' });
+    const skillTargets = normalizeCourseSkillTargets(body.skillTargets, body.level || existing.level);
     const title = body.title?.trim() || existing.title;
     const slug = body.slug?.trim() && body.slug.trim() !== existing.slug ? await uniqueCourseSlug(body.slug.trim(), existing.id) : existing.slug;
     await prisma.$transaction(async tx => {
-      await tx.course.update({ where: { id: existing.id }, data: { title, slug, description: body.description ?? existing.description, imageUrl: body.imageUrl === undefined ? existing.imageUrl : body.imageUrl, status: body.status === 'draft' || body.status === 'published' ? body.status : existing.status, accessMode: body.accessMode === 'free' || body.accessMode === 'sequential' ? body.accessMode : existing.accessMode } });
+      await tx.course.update({ where: { id: existing.id }, data: { title, slug, description: body.description ?? existing.description, imageUrl: body.imageUrl === undefined ? existing.imageUrl : body.imageUrl, level: body.level ?? existing.level, status: body.status === 'draft' || body.status === 'published' ? body.status : existing.status, accessMode: body.accessMode === 'free' || body.accessMode === 'sequential' ? body.accessMode : existing.accessMode } });
+      await saveCourseSkillTargets(tx, existing.id, skillTargets);
       if (Array.isArray(body.sections)) await saveStructure(tx, existing.id, body.sections, body.testIds || []);
       else if (Array.isArray(body.testIds)) {
         await tx.courseTest.deleteMany({ where: { courseId: existing.id } });
@@ -259,6 +269,9 @@ router.post('/:id/items/:itemId/complete', authenticate, async (req, res, next) 
         update: { completionPercentage: percentage, status: percentage === 100 && loaded.flatItems.length ? 'completed' : done ? 'in_progress' : 'not_started' },
         create: { userId: req.user.sub, courseId: course.id, completionPercentage: percentage, status: percentage === 100 && loaded.flatItems.length ? 'completed' : done ? 'in_progress' : 'not_started' },
       });
+      if (percentage === 100 && loaded.flatItems.length > 0) {
+        await awardCourseCompletion(tx, req.user.sub, course);
+      }
     });
 
     const currentIndex = loaded.flatItems.findIndex(candidate => candidate.id === item.id);

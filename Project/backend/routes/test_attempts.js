@@ -2,6 +2,7 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const { authenticate } = require('../middleware/auth');
 const { recalculateForTest } = require('../lib/skill_progress');
+const { awardCourseCompletion } = require('../lib/course_awards');
 
 const router = express.Router();
 
@@ -109,11 +110,14 @@ router.post('/:attemptId/submit', async (req, res, next) => {
         const done = new Set(completed.map(row => row.courseStepId));
         for (const candidate of items) { if (candidate.id === step.id) break; if (!done.has(candidate.id)) return res.status(403).json({ success: false, message: 'Test is locked' }); }
       }
-      await prisma.userStepProgress.upsert({ where: { userId_courseStepId: { userId: req.user.sub, courseStepId: step.id } }, update: { status: 'completed' }, create: { userId: req.user.sub, courseStepId: step.id, status: 'completed' } });
-      const items = await prisma.courseStep.findMany({ where: { courseId } });
-      const allProgress = await prisma.userStepProgress.findMany({ where: { userId: req.user.sub, courseStep: { courseId }, status: 'completed' } });
-      const percentage = items.length ? Math.round(allProgress.length * 100 / items.length) : 0;
-      await prisma.userCourseProgress.upsert({ where: { userId_courseId: { userId: req.user.sub, courseId } }, update: { completionPercentage: percentage, status: percentage === 100 ? 'completed' : percentage ? 'in_progress' : 'not_started' }, create: { userId: req.user.sub, courseId, completionPercentage: percentage, status: percentage === 100 ? 'completed' : percentage ? 'in_progress' : 'not_started' } });
+      await prisma.$transaction(async tx => {
+        await tx.userStepProgress.upsert({ where: { userId_courseStepId: { userId: req.user.sub, courseStepId: step.id } }, update: { status: 'completed' }, create: { userId: req.user.sub, courseStepId: step.id, status: 'completed' } });
+        const items = await tx.courseStep.findMany({ where: { courseId } });
+        const allProgress = await tx.userStepProgress.findMany({ where: { userId: req.user.sub, courseStep: { courseId }, status: 'completed' } });
+        const percentage = items.length ? Math.round(allProgress.length * 100 / items.length) : 0;
+        await tx.userCourseProgress.upsert({ where: { userId_courseId: { userId: req.user.sub, courseId } }, update: { completionPercentage: percentage, status: percentage === 100 ? 'completed' : percentage ? 'in_progress' : 'not_started' }, create: { userId: req.user.sub, courseId, completionPercentage: percentage, status: percentage === 100 ? 'completed' : percentage ? 'in_progress' : 'not_started' } });
+        if (percentage === 100 && items.length > 0) await awardCourseCompletion(tx, req.user.sub, course);
+      });
     }
 
     res.json({ success: true, data: {

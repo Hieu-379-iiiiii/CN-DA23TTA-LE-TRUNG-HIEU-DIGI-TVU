@@ -29,13 +29,22 @@ TRUNCATE TABLE
     users,
     skill_assessment_answers,
     skill_assessment_options,
-    skill_assessment_attempts
+    skill_assessment_attempts,
+    units
 RESTART IDENTITY CASCADE;
 
-INSERT INTO users (id, email, password, name, role, major, year_of_study, avatar_url, description, score_info_data, score_com_collab, score_content_creation, score_safety, score_problem_solving, score_ai) VALUES
-('10000000-0000-4000-8000-000000000001', 'admin@gmail.com', crypt('Admin123!', gen_salt('bf', 12)), 'Quản trị viên', 'admin', 'Công nghệ thông tin', 4, 'https://i.pravatar.cc/300?img=12', 'Quản trị viên phụ trách vận hành và phát triển nền tảng digi-tvu.', 95, 90, 88, 92, 94, 96),
-('10000000-0000-4000-8000-000000000002', 'lannguyen@gmail.com', crypt('NguoiDung123!', gen_salt('bf', 12)), 'Nguyễn Thị Lan', 'user', 'Truyền thông số', 3, 'https://i.pravatar.cc/300?img=47', 'Sinh viên yêu thích truyền thông, thiết kế nội dung số và bảo vệ thông tin cá nhân.', 78, 82, 88, 74, 80, 83),
-('10000000-0000-4000-8000-000000000003', 'minhtran@gmail.com', crypt('NguoiDung123!', gen_salt('bf', 12)), 'Trần Văn Minh', 'user', 'Kỹ thuật phần mềm', 2, 'https://i.pravatar.cc/300?img=11', 'Sinh viên đam mê lập trình và muốn nâng cao năng lực giải quyết vấn đề trên môi trường số.', 70, 75, 68, 72, 86, 89);
+INSERT INTO units (id, code, name, bias_vector) VALUES
+('90000000-0000-4000-8000-000000000001', 'health', 'Sức khỏe (Trường Y - Dược)', ARRAY[0.15,0.20,0.15, 0.15,0.15,0.15,0.15,0.15,0.15, 0.10,0.10,0.10,0.10, 0.50,0.50,0.90,0.55, 0.30,0.35,0.30,0.25, 0.35,0.40,0.50]::DOUBLE PRECISION[]),
+('90000000-0000-4000-8000-000000000002', 'economics-law', 'Kinh tế & Luật (Trường Kinh tế, Luật)', ARRAY[0.50,0.75,0.40, 0.65,0.70,0.85,0.75,0.80,0.75, 0.30,0.35,0.55,0.30, 0.35,0.45,0.30,0.20, 0.50,0.75,0.80,0.60, 0.40,0.45,0.70]::DOUBLE PRECISION[]),
+('90000000-0000-4000-8000-000000000003', 'education-practice', 'Sư phạm & Thực hành', ARRAY[0.50,0.60,0.40, 0.85,0.80,0.80,0.90,0.90,0.80, 0.80,0.75,0.85,0.40, 0.45,0.50,0.75,0.40, 0.55,0.65,0.80,0.60, 0.45,0.55,0.65]::DOUBLE PRECISION[]),
+('90000000-0000-4000-8000-000000000004', 'engineering-technology', 'Kỹ thuật & Công nghệ', ARRAY[0.65,0.70,0.70, 0.45,0.50,0.35,0.45,0.45,0.40, 0.40,0.50,0.30,0.95, 0.75,0.70,0.40,0.50, 0.85,0.90,0.90,0.80, 0.75,0.65,0.90]::DOUBLE PRECISION[]),
+('90000000-0000-4000-8000-000000000005', 'agriculture-fisheries', 'Nông nghiệp & Thủy sản', ARRAY[0.65,0.75,0.70, 0.55,0.55,0.60,0.65,0.70,0.55, 0.45,0.40,0.40,0.25, 0.50,0.55,0.60,0.85, 0.60,0.70,0.75,0.70, 0.40,0.45,0.60]::DOUBLE PRECISION[]),
+('90000000-0000-4000-8000-000000000006', 'other', 'Trực thuộc / Chuyên môn khác', ARRAY[0.50,0.50,0.50, 0.50,0.50,0.50,0.50,0.50,0.50, 0.50,0.50,0.50,0.50, 0.50,0.50,0.50,0.50, 0.50,0.50,0.50,0.50, 0.50,0.50,0.50]::DOUBLE PRECISION[]);
+
+INSERT INTO users (id, email, password, name, role, unit_id, year_of_study, avatar_url, description, score_info_data, score_com_collab, score_content_creation, score_safety, score_problem_solving, score_ai) VALUES
+('10000000-0000-4000-8000-000000000001', 'admin@gmail.com', crypt('Admin123!', gen_salt('bf', 12)), 'Quản trị viên', 'admin', '90000000-0000-4000-8000-000000000004', 4, 'https://i.pravatar.cc/300?img=12', 'Quản trị viên phụ trách vận hành và phát triển nền tảng digi-tvu.', 95, 90, 88, 92, 94, 96),
+('10000000-0000-4000-8000-000000000002', 'lannguyen@gmail.com', crypt('NguoiDung123!', gen_salt('bf', 12)), 'Nguyễn Thị Lan', 'user', '90000000-0000-4000-8000-000000000003', 3, 'https://i.pravatar.cc/300?img=47', 'Sinh viên yêu thích truyền thông, thiết kế nội dung số và bảo vệ thông tin cá nhân.', 78, 82, 88, 74, 80, 83),
+('10000000-0000-4000-8000-000000000003', 'minhtran@gmail.com', crypt('NguoiDung123!', gen_salt('bf', 12)), 'Trần Văn Minh', 'user', '90000000-0000-4000-8000-000000000004', 2, 'https://i.pravatar.cc/300?img=11', 'Sinh viên đam mê lập trình và muốn nâng cao năng lực giải quyết vấn đề trên môi trường số.', 70, 75, 68, 72, 86, 89);
 
 INSERT INTO skills (id, code, name, description, icon_url, sector, position, parent_id) VALUES
 ('20000000-0000-4000-8000-000000000001', 'DIGCOMP_AI', 'Năng lực số DigComp 3.0 + A.I.', 'Sáu lĩnh vực năng lực số cốt lõi, gồm năm lĩnh vực DigComp 3.0 và Trí tuệ nhân tạo.', '/icons/digcomp.svg', NULL, 0, NULL),
@@ -106,12 +115,19 @@ INSERT INTO tags (id, name, slug) VALUES
 ('30000000-0000-4000-8000-000000000003', 'Bảo mật', 'bao-mat'),
 ('30000000-0000-4000-8000-000000000004', 'Dữ liệu', 'du-lieu');
 
-INSERT INTO posts (id, title, slug, content, image_url, author_id, visibility) VALUES
-('40000000-0000-4000-8000-000000000001', 'Tìm kiếm thông tin đáng tin cậy', 'tim-kiem-thong-tin-dang-tin-cay', 'Bài học hướng dẫn cách xác định nguồn tin đáng tin cậy, kiểm tra bằng chứng và tránh tin giả.', '/assets/post_placeholder.jpg', '10000000-0000-4000-8000-000000000001', 'series'),
-('40000000-0000-4000-8000-000000000002', 'Quản lý dữ liệu cá nhân', 'quan-ly-du-lieu-ca-nhan', 'Tìm hiểu cách phân loại, sao lưu và kiểm soát dữ liệu cá nhân trên thiết bị số.', '/assets/post_placeholder.jpg', '10000000-0000-4000-8000-000000000002', 'standalone'),
-('40000000-0000-4000-8000-000000000003', 'Làm việc nhóm trực tuyến', 'lam-viec-nhom-truc-tuyen', 'Các nguyên tắc giao tiếp, chia sẻ tài liệu và phân công công việc trong môi trường trực tuyến.', '/assets/post_placeholder.jpg', '10000000-0000-4000-8000-000000000001', 'series'),
-('40000000-0000-4000-8000-000000000004', 'Tạo nội dung số có trách nhiệm', 'tao-noi-dung-so-co-trach-nhiem', 'Hướng dẫn thiết kế thông tin rõ ràng, trích dẫn nguồn và tôn trọng bản quyền.', '/assets/post_placeholder.jpg', '10000000-0000-4000-8000-000000000002', 'standalone'),
-('40000000-0000-4000-8000-000000000005', 'Nhận diện lừa đảo trực tuyến', 'nhan-dien-lua-dao-truc-tuyen', 'Nhận biết email giả mạo, liên kết độc hại và các dấu hiệu lừa đảo phổ biến.', '/assets/post_placeholder.jpg', '10000000-0000-4000-8000-000000000001', 'series');
+INSERT INTO posts (id, title, slug, content, image_url, level, author_id, visibility) VALUES
+('40000000-0000-4000-8000-000000000001', 'Tìm kiếm thông tin đáng tin cậy', 'tim-kiem-thong-tin-dang-tin-cay', 'Bài học hướng dẫn cách xác định nguồn tin đáng tin cậy, kiểm tra bằng chứng và tránh tin giả.', '/assets/post_placeholder.jpg', 1, '10000000-0000-4000-8000-000000000001', 'series'),
+('40000000-0000-4000-8000-000000000002', 'Quản lý dữ liệu cá nhân', 'quan-ly-du-lieu-ca-nhan', 'Tìm hiểu cách phân loại, sao lưu và kiểm soát dữ liệu cá nhân trên thiết bị số.', '/assets/post_placeholder.jpg', 3, '10000000-0000-4000-8000-000000000002', 'standalone'),
+('40000000-0000-4000-8000-000000000003', 'Làm việc nhóm trực tuyến', 'lam-viec-nhom-truc-tuyen', 'Các nguyên tắc giao tiếp, chia sẻ tài liệu và phân công công việc trong môi trường trực tuyến.', '/assets/post_placeholder.jpg', 3, '10000000-0000-4000-8000-000000000001', 'series'),
+('40000000-0000-4000-8000-000000000004', 'Tạo nội dung số có trách nhiệm', 'tao-noi-dung-so-co-trach-nhiem', 'Hướng dẫn thiết kế thông tin rõ ràng, trích dẫn nguồn và tôn trọng bản quyền.', '/assets/post_placeholder.jpg', 1, '10000000-0000-4000-8000-000000000002', 'standalone'),
+('40000000-0000-4000-8000-000000000005', 'Nhận diện lừa đảo trực tuyến', 'nhan-dien-lua-dao-truc-tuyen', 'Nhận biết email giả mạo, liên kết độc hại và các dấu hiệu lừa đảo phổ biến.', '/assets/post_placeholder.jpg', 5, '10000000-0000-4000-8000-000000000001', 'series');
+
+INSERT INTO post_skill_targets (post_id, skill_id, level) VALUES
+('40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000008', 1),
+('40000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000022', 3),
+('40000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000014', 3),
+('40000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000017', 1),
+('40000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000022', 5);
 
 INSERT INTO post_tags (post_id, tag_id) VALUES
 ('40000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000004'),
@@ -129,8 +145,16 @@ INSERT INTO series_posts (series_id, post_id, step_number) VALUES
 ('50000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000003', 2),
 ('50000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000005', 3);
 
-INSERT INTO courses (id, title, slug, description, image_url, access_mode, status, created_by) VALUES
-('70000000-0000-4000-8000-000000000001', 'Hành trình năng lực số', 'hanh-trinh-nang-luc-so', 'Khóa học toàn diện giúp sinh viên phát triển sáu lĩnh vực năng lực số thiết yếu.', '/images/post_placeholder.jpg', 'sequential', 'published', '10000000-0000-4000-8000-000000000001');
+INSERT INTO courses (id, title, slug, description, image_url, level, access_mode, status, created_by) VALUES
+('70000000-0000-4000-8000-000000000001', 'Hành trình năng lực số', 'hanh-trinh-nang-luc-so', 'Khóa học toàn diện giúp sinh viên phát triển sáu lĩnh vực năng lực số thiết yếu.', '/images/post_placeholder.jpg', 3, 'sequential', 'published', '10000000-0000-4000-8000-000000000001');
+
+INSERT INTO course_skill_targets (course_id, skill_id, level) VALUES
+('70000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000008', 2),
+('70000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000014', 3),
+('70000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000017', 3),
+('70000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000022', 4),
+('70000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000026', 4),
+('70000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000029', 5);
 
 INSERT INTO tests (id, title, passing_score) VALUES
 ('60000000-0000-4000-8000-000000000001', 'Kiểm tra năng lực xử lý thông tin', 70),

@@ -2,6 +2,7 @@ import Hexagon from '../components/Hexagon'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
+import { levelGroup, levelLabel } from '../contentLevel'
 import { postTextPreview } from '../html'
 import type { Course, Post, Series } from '../types/database'
 import './HomePage.css'
@@ -11,6 +12,10 @@ export default function HomePage() {
   const [courses, setCourses] = useState<Course[]>([])
   const [posts, setPosts] = useState<Post[]>([])
   const [series, setSeries] = useState<Series[]>([])
+  const [recommendedCourses, setRecommendedCourses] = useState<Course[]>([])
+  const [recommendationFallback, setRecommendationFallback] = useState('')
+  const [recommendationLoading, setRecommendationLoading] = useState(true)
+  const [recommendationError, setRecommendationError] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -31,17 +36,44 @@ export default function HomePage() {
     }).finally(() => setLoading(false))
   }, [])
 
+  useEffect(() => {
+    apiRequest<{ data: Course[]; meta: { fallbackReason?: string | null } }>('/api/recommendations/courses?limit=6')
+      .then(({ data, meta }) => {
+        setRecommendedCourses(data)
+        setRecommendationFallback(meta.fallbackReason || '')
+      })
+      .catch(err => setRecommendationError(err instanceof Error ? err.message : 'Không thể tải khóa học gợi ý'))
+      .finally(() => setRecommendationLoading(false))
+  }, [])
+
   return (
     <div className="home-page">
       <section className="page-heading">
         <div>
-          <Hexagon />
           <h1>Khám phá nội dung mới nhất</h1>
           <p>Khóa học và bài viết mới dành cho mọi người.</p>
         </div>
       </section>
 
+      <Hexagon />
+
       {error && <p className="auth-recovery-note">{error}</p>}
+
+      <section className="home-section">
+        <div className="home-section-heading">
+          <div><span className="section-kicker">DÀNH RIÊNG CHO BẠN</span><h2>Các khóa học gợi ý</h2></div>
+          <button type="button" onClick={() => navigate('/discover')}>Khám phá thêm →</button>
+        </div>
+        {recommendationLoading ? <p className="home-loading">Đang cá nhân hóa gợi ý...</p> : recommendationError ? <p className="auth-recovery-note">{recommendationError}</p> : recommendedCourses.length ? <>
+          {recommendationFallback && <p className="home-loading">Gợi ý đang dùng dữ liệu gần đây hoặc thông tin đơn vị/kỹ năng hiện có. Cập nhật hồ sơ và hoàn thành đánh giá kỹ năng để cá nhân hóa tốt hơn.</p>}
+          <div className="home-course-grid">
+            {recommendedCourses.map(course => <button className="home-course-card" type="button" key={course.id} onClick={() => navigate(`/course/${course.slug}`)}>
+              {course.imageUrl && <img src={course.imageUrl} alt="" />}
+              <div className="home-course-body"><span className={`course-level level-group-${levelGroup(course.level || 1).key}`}>{levelLabel(course.level || 1)}</span><h3>{course.title}</h3><p>{course.description || 'Được chọn dựa trên kỹ năng và đơn vị đào tạo của bạn.'}</p><strong>Xem khóa học →</strong></div>
+            </button>)}
+          </div>
+        </> : <p className="home-loading">Chưa có khóa học phù hợp để gợi ý.</p>}
+      </section>
 
       <section className="home-section">
         <div className="home-section-heading">

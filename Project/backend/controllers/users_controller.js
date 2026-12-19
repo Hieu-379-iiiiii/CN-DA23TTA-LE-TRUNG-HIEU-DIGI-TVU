@@ -1,13 +1,15 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../lib/prisma');
+const callOtpService = require('../lib/otp_service');
 
 const publicFields = {
   id: true,
   email: true,
   name: true,
   role: true,
-  major: true,
+  unitId: true,
+  unit: { select: { id: true, code: true, name: true } },
   yearOfStudy: true,
   avatarUrl: true,
   description: true,
@@ -22,7 +24,7 @@ const publicFields = {
 
 const userEditableFields = [
   'name',
-  'major',
+  'unitId',
   'yearOfStudy',
   'avatarUrl',
   'description',
@@ -53,6 +55,14 @@ function isValidEmail(email) {
 }
 
 function handleError(res, error) {
+  if (error.status) {
+    return res.status(error.status).json({
+      success: false,
+      message: error.message,
+      ...(error.attemptsRemaining !== undefined ? { attemptsRemaining: error.attemptsRemaining } : {}),
+      ...(error.retryAfterSeconds !== undefined ? { retryAfterSeconds: error.retryAfterSeconds } : {}),
+    });
+  }
   if (error.code === 'P2002') {
     return res.status(409).json({ success: false, message: 'Email already registered' });
   }
@@ -65,7 +75,7 @@ function handleError(res, error) {
 exports.register = async (req, res) => {
   try {
     const email = normalizeEmail(req.body.email);
-    const { password, name, major, yearOfStudy, avatarUrl, description } = req.body;
+    const { password, name, unitId, yearOfStudy, avatarUrl, description } = req.body;
 
     if (!isValidEmail(email) || typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({
@@ -74,22 +84,93 @@ exports.register = async (req, res) => {
       });
     }
 
-    const data = {
-      email,
-      password: await bcrypt.hash(password, 12),
-      name: name?.trim() || null,
-      role: 'user',
-    };
+    if (name !== undefined && name !== null && typeof name !== 'string') {
+      return res.status(400).json({ success: false, message: 'Name must be text' });
+    }
+    if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+      return res.status(409).json({ success: false, message: 'Email already registered' });
+    }
 
-    if (major !== undefined) data.major = major;
+    const data = { email, password: await bcrypt.hash(password, 12), name: name?.trim() || null };
+
+    if (unitId !== undefined) {
+      if (unitId !== null && (typeof unitId !== 'string' || !await prisma.unit.findUnique({ where: { id: unitId }, select: { id: true } }))) {
+        return res.status(400).json({ success: false, message: 'unitId must reference an existing unit' });
+      }
+      data.unitId = unitId;
+    }
     if (yearOfStudy !== undefined) data.yearOfStudy = Number(yearOfStudy);
     if (avatarUrl !== undefined) data.avatarUrl = avatarUrl;
     if (description !== undefined) data.description = description;
 
-    const user = await prisma.user.create({ data, select: publicFields });
-    const token = signToken(user);
+    await callOtpService('/otp/request', { email, purpose: 'signup', payload: data });
+    return res.status(202).json({
+      success: true,
+      message: 'Verification code sent. Enter it within 2 minutes to finish registration.',
+      data: { email, expiresInSeconds: 120 },
+    });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
 
+exports.verifyRegistration = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const { code } = req.body;
+    if (!isValidEmail(email) || typeof code !== 'string') {
+      return res.status(400).json({ success: false, message: 'Email and verification code are required' });
+    }
+
+    const verification = await callOtpService('/otp/verify', { email, purpose: 'signup', code });
+    const data = verification.data?.payload;
+    if (verification.data?.email !== email || verification.data?.purpose !== 'signup' || data?.email !== email || typeof data?.password !== 'string') {
+      return res.status(400).json({ success: false, message: 'Registration verification is invalid or expired' });
+    }
+
+    const user = await prisma.user.create({ data: { ...data, role: 'user' }, select: publicFields });
+    const token = signToken(user);
     res.status(201).json({ success: true, data: { user, token } });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+
+exports.requestPasswordReset = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ success: false, message: 'A valid email is required' });
+    }
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user) {
+      return res.status(202).json({ success: true, message: 'If this address can receive email, a verification code has been sent.' });
+    }
+    await callOtpService('/otp/request', { email, purpose: 'password_reset' });
+    res.status(202).json({ success: true, message: 'If this address can receive email, a verification code has been sent.' });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+
+exports.verifyPasswordReset = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const { code, password } = req.body;
+    if (!isValidEmail(email) || typeof code !== 'string' || typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Email, verification code, and a password of at least 8 characters are required' });
+    }
+
+    const verification = await callOtpService('/otp/verify', { email, purpose: 'password_reset', code });
+    if (verification.data?.email !== email || verification.data?.purpose !== 'password_reset') {
+      return res.status(400).json({ success: false, message: 'Password reset verification is invalid or expired' });
+    }
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user) {
+      return res.status(400).json({ success: false, message: 'Unable to reset password for this account' });
+    }
+    await prisma.user.update({ where: { email }, data: { password: await bcrypt.hash(password, 12) } });
+    res.json({ success: true, message: 'Password updated. You can now sign in.' });
   } catch (error) {
     handleError(res, error);
   }
@@ -200,6 +281,12 @@ exports.updateUser = async (req, res) => {
     for (const key of allowedFields) {
       if (Object.hasOwn(req.body, key)) {
         data[key] = req.body[key];
+      }
+    }
+
+    if (Object.hasOwn(data, 'unitId') && data.unitId !== null) {
+      if (typeof data.unitId !== 'string' || !await prisma.unit.findUnique({ where: { id: data.unitId }, select: { id: true } })) {
+        return res.status(400).json({ success: false, message: 'unitId must reference an existing unit' });
       }
     }
 

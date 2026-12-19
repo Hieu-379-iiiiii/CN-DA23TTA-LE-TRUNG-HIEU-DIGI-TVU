@@ -3,7 +3,9 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Editor } from '@tinymce/tinymce-react'
 import { apiRequest } from '../../api'
 import ImageUploader from '../../components/ImageUploader'
-import type { Post, User } from '../../types/database'
+import SkillTargetPicker from '../../components/SkillTargetPicker'
+import { CONTENT_LEVELS, levelLabel } from '../../contentLevel'
+import type { ContentLevel, Post, Skill, SkillLevelTarget, User } from '../../types/database'
 import './PostEditorPage.css'
 
 const placeholder = '/images/post_placeholder.jpg'
@@ -23,6 +25,9 @@ export default function PostEditorPage() {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [imageUrl, setImageUrl] = useState(placeholder)
+  const [level, setLevel] = useState<ContentLevel>(1)
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [skillTargets, setSkillTargets] = useState<SkillLevelTarget[]>([])
   const [availableTags, setAvailableTags] = useState<TagOption[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState('')
@@ -35,6 +40,9 @@ export default function PostEditorPage() {
     apiRequest<{ data: TagOption[] }>('/api/tags?limit=100')
       .then(({ data }) => setAvailableTags(data))
       .catch(() => setAvailableTags([]))
+    apiRequest<{ data: Skill[] }>('/api/skills?limit=100')
+      .then(({ data }) => setSkills(data))
+      .catch(() => setSkills([]))
   }, [])
 
   useEffect(() => {
@@ -44,6 +52,8 @@ export default function PostEditorPage() {
         setTitle(data.title || '')
         setContent(data.content || '')
         setImageUrl(data.imageUrl || placeholder)
+        setLevel(data.level || 1)
+        setSkillTargets((data.skillTargets || []).map(target => ({ skillId: target.skillId, level: target.level })))
         setSelectedTags((data.tags || []).map(tag => tag.name).slice(0, 10))
       })
       .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : 'Không thể tải bài viết'))
@@ -81,6 +91,8 @@ export default function PostEditorPage() {
       title: title.trim(),
       content,
       imageUrl,
+      level,
+      skillTargets: skillTargets.map(({ skillId, level: targetLevel }) => ({ skillId, level: targetLevel })),
       authorId,
       tagNames: selectedTags,
     }
@@ -111,6 +123,7 @@ export default function PostEditorPage() {
     <div className="post-editor-page">
       <aside className="post-editor-sidebar">
         <button type="button" onClick={() => navigate('/dashboard?entity=posts')} className="post-editor-back">← Quay lại CMS</button>
+        <SkillTargetPicker skills={skills} value={skillTargets} onChange={setSkillTargets} />
       </aside>
 
       <main className="post-editor-main">
@@ -157,6 +170,7 @@ export default function PostEditorPage() {
               <div className="post-editor-cover">
                 <ImageUploader label="Ảnh đại diện bài viết" value={imageUrl} onChange={setImageUrl} />
               </div>
+              <label>Bậc bài viết<select value={level} onChange={event => setLevel(Number(event.target.value) as ContentLevel)}>{CONTENT_LEVELS.map(value => <option key={value} value={value}>{levelLabel(value)}</option>)}</select></label>
             </section>
 
             <section className="post-editor-section">

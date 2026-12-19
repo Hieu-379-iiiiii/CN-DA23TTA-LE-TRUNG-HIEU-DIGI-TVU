@@ -74,7 +74,7 @@ export default function AssessmentPage() {
           <span className="assessment-kicker">HOÀN TẤT ĐÁNH GIÁ</span>
           <h1>Bạn đã hoàn thành!</h1>
           <p>Kết quả của {current.progress?.completed ?? 0} kỹ năng thành phần đã được lưu. Bạn có thể xem năng lực số của mình trên biểu đồ.</p>
-          {!!current.results?.length && <div className="assessment-result-list">{current.results.map(result => <div key={result.skillId}><strong>{result.skill.name}</strong><span>{result.progress}% · Rank {getMasteryRank(result.progress)}</span></div>)}</div>}
+          {!!current.results?.length && <div className="assessment-result-list">{current.results.map(result => <div key={result.skillId}><strong>{result.skill.name}</strong><span>{result.progress}% · Bậc {getMasteryRank(result.progress)}</span></div>)}</div>}
           <button type="button" className="assessment-primary" onClick={() => navigate('/')}>Xem biểu đồ năng lực</button>
         </div>
       </section>

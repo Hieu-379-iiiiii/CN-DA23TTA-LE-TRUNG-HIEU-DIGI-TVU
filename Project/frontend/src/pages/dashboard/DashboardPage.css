@@ -9,6 +9,8 @@
     position: sticky;
     top: 72px;
     height: calc(100vh - 72px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 24px 16px;
     background: #ffffff;
     color: #000000;
@@ -42,7 +44,7 @@
 
 .dashboard-back {
     margin-top: auto;
-    color: #cbd5e1;
+    color: #01014e;
 }
 
 .dashboard-main {
