@@ -340,6 +340,7 @@ CREATE TABLE skill_assessment_options (
     question_id UUID NOT NULL REFERENCES skill_assessment_questions(id) ON DELETE CASCADE,
     option_text TEXT NOT NULL,
     is_correct BOOLEAN NOT NULL DEFAULT FALSE,
+    score INT NOT NULL DEFAULT 0 CONSTRAINT skill_assessment_options_score_nonnegative CHECK (score >= 0),
     position INT NOT NULL DEFAULT 0
 );
 

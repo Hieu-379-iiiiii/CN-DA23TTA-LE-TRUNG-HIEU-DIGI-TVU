@@ -17,6 +17,12 @@ function validateQuestion(body) {
   if (body.questionType === 'single_choice' && body.options.filter(option => option.isCorrect).length !== 1) {
     return 'Single-choice questions must have exactly one correct choice';
   }
+  if (body.options.some(option => !Number.isInteger(Number(option.score)) || Number(option.score) < 0 || Number(option.score) > 100)) {
+    return 'Each answer choice needs a score from 0 to 100';
+  }
+  if (!body.options.some(option => option.isCorrect && Number(option.score) > 0)) {
+    return 'At least one correct choice needs a score greater than 0';
+  }
   if (!Array.isArray(body.skillPoints) || !body.skillPoints.length) return 'Assign points to at least one subskill';
   const skillIds = new Set();
   for (const item of body.skillPoints) {
@@ -53,6 +59,7 @@ async function saveQuestion(body, questionId) {
       questionId: question.id,
       optionText: option.optionText.trim(),
       isCorrect: Boolean(option.isCorrect),
+      score: Number(option.score),
       position,
     })) });
     await tx.skillAssessmentQuestionSkill.createMany({ data: body.skillPoints.map(item => ({
@@ -113,12 +120,13 @@ async function recordSkillScores(userId, questions, answers) {
   const possible = new Map();
   for (const question of questions) {
     const mappings = question.skillPoints || [];
-    const correctIds = question.options.filter(option => option.isCorrect).map(option => option.id).sort();
-    const selectedIds = (answerMap.get(question.id) || []).map(String).sort();
-    const isCorrect = correctIds.length === selectedIds.length && correctIds.every((id, index) => id === selectedIds[index]);
+    const selectedIds = new Set((answerMap.get(question.id) || []).map(String));
+    const maximumScore = question.options.reduce((total, option) => total + (option.isCorrect ? option.score : 0), 0);
+    const selectedScore = question.options.reduce((total, option) => total + (selectedIds.has(option.id) ? option.score : 0), 0);
+    const scoreFraction = maximumScore > 0 ? Math.max(0, Math.min(1, selectedScore / maximumScore)) : 0;
     for (const mapping of mappings) {
       possible.set(mapping.skillId, (possible.get(mapping.skillId) || 0) + mapping.points);
-      if (isCorrect) earned.set(mapping.skillId, (earned.get(mapping.skillId) || 0) + mapping.points);
+      earned.set(mapping.skillId, (earned.get(mapping.skillId) || 0) + mapping.points * scoreFraction);
     }
   }
 

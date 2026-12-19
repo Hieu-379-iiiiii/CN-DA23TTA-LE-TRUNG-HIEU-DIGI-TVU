@@ -28,7 +28,9 @@ TRUNCATE TABLE
     skills,
     users,
     skill_assessment_answers,
+    skill_assessment_question_skills,
     skill_assessment_options,
+    skill_assessment_questions,
     skill_assessment_attempts,
     units
 RESTART IDENTITY CASCADE;
@@ -54,60 +56,37 @@ INSERT INTO skills (id, code, name, description, icon_url, sector, position, par
 ('20000000-0000-4000-8000-000000000005', 'SAFETY', 'An toàn kỹ thuật số', 'Bảo vệ thiết bị, dữ liệu, cá nhân và sức khỏe khi sử dụng công nghệ.', '/icons/an-toan.svg', 'safety', 4, '20000000-0000-4000-8000-000000000001'),
 ('20000000-0000-4000-8000-000000000006', 'SOLVE', 'Giải quyết vấn đề', 'Nhận diện và giải quyết nhu cầu kỹ thuật số bằng tư duy sáng tạo.', '/icons/giai-quyet.svg', 'problem_solving', 5, '20000000-0000-4000-8000-000000000001'),
 ('20000000-0000-4000-8000-000000000007', 'AI', 'Trí tuệ nhân tạo (A.I.)', 'Hiểu, sử dụng và đánh giá công cụ trí tuệ nhân tạo có trách nhiệm.', '/icons/ai.svg', 'ai', 6, '20000000-0000-4000-8000-000000000001'),
-('20000000-0000-4000-8000-000000000008', 'INFO-1', 'Duyệt, tìm kiếm và lọc dữ liệu, thông tin và nội dung số', NULL, NULL, 'info', 1, '20000000-0000-4000-8000-000000000002'),
-('20000000-0000-4000-8000-000000000009', 'INFO-2', 'Đánh giá dữ liệu, thông tin và nội dung số', NULL, NULL, 'info', 2, '20000000-0000-4000-8000-000000000002'),
-('20000000-0000-4000-8000-000000000010', 'INFO-3', 'Quản lý dữ liệu, thông tin và nội dung số', NULL, NULL, 'info', 3, '20000000-0000-4000-8000-000000000002'),
-('20000000-0000-4000-8000-000000000011', 'COMM-1', 'Tương tác qua công nghệ số', NULL, NULL, 'communication', 1, '20000000-0000-4000-8000-000000000003'),
-('20000000-0000-4000-8000-000000000012', 'COMM-2', 'Chia sẻ thông tin và nội dung qua công nghệ số', NULL, NULL, 'communication', 2, '20000000-0000-4000-8000-000000000003'),
-('20000000-0000-4000-8000-000000000013', 'COMM-3', 'Sử dụng công nghệ số để thực hiện trách nhiệm công dân', NULL, NULL, 'communication', 3, '20000000-0000-4000-8000-000000000003'),
-('20000000-0000-4000-8000-000000000014', 'COMM-4', 'Hợp tác qua công nghệ số', NULL, NULL, 'communication', 4, '20000000-0000-4000-8000-000000000003'),
-('20000000-0000-4000-8000-000000000015', 'COMM-5', 'Quy tắc ứng xử trên mạng', NULL, NULL, 'communication', 5, '20000000-0000-4000-8000-000000000003'),
-('20000000-0000-4000-8000-000000000016', 'COMM-6', 'Quản lý danh tính số', NULL, NULL, 'communication', 6, '20000000-0000-4000-8000-000000000003'),
-('20000000-0000-4000-8000-000000000017', 'CREATE-1', 'Phát triển nội dung số', NULL, NULL, 'content', 1, '20000000-0000-4000-8000-000000000004'),
-('20000000-0000-4000-8000-000000000018', 'CREATE-2', 'Tích hợp và tạo lập lại nội dung số', NULL, NULL, 'content', 2, '20000000-0000-4000-8000-000000000004'),
-('20000000-0000-4000-8000-000000000019', 'CREATE-3', 'Bản quyền và giấy phép sử dụng', NULL, NULL, 'content', 3, '20000000-0000-4000-8000-000000000004'),
-('20000000-0000-4000-8000-000000000020', 'CREATE-4', 'Lập trình', NULL, NULL, 'content', 4, '20000000-0000-4000-8000-000000000004'),
-('20000000-0000-4000-8000-000000000021', 'SAFETY-1', 'Bảo vệ thiết bị', NULL, NULL, 'safety', 1, '20000000-0000-4000-8000-000000000005'),
-('20000000-0000-4000-8000-000000000022', 'SAFETY-2', 'Bảo vệ dữ liệu cá nhân và quyền riêng tư', NULL, NULL, 'safety', 2, '20000000-0000-4000-8000-000000000005'),
-('20000000-0000-4000-8000-000000000023', 'SAFETY-3', 'Bảo vệ sức khỏe và tinh thần', NULL, NULL, 'safety', 3, '20000000-0000-4000-8000-000000000005'),
-('20000000-0000-4000-8000-000000000024', 'SAFETY-4', 'Bảo vệ môi trường', NULL, NULL, 'safety', 4, '20000000-0000-4000-8000-000000000005'),
-('20000000-0000-4000-8000-000000000025', 'SOLVE-1', 'Giải quyết vấn đề kỹ thuật', NULL, NULL, 'problem_solving', 1, '20000000-0000-4000-8000-000000000006'),
-('20000000-0000-4000-8000-000000000026', 'SOLVE-2', 'Xác định nhu cầu và giải pháp công nghệ', NULL, NULL, 'problem_solving', 2, '20000000-0000-4000-8000-000000000006'),
-('20000000-0000-4000-8000-000000000027', 'SOLVE-3', 'Sử dụng sáng tạo công nghệ số', NULL, NULL, 'problem_solving', 3, '20000000-0000-4000-8000-000000000006'),
-('20000000-0000-4000-8000-000000000028', 'SOLVE-4', 'Xác định lỗ hổng năng lực số', NULL, NULL, 'problem_solving', 4, '20000000-0000-4000-8000-000000000006'),
-('20000000-0000-4000-8000-000000000029', 'AI-1', 'Hiểu nguyên lý về A.I.', NULL, NULL, 'ai', 1, '20000000-0000-4000-8000-000000000007'),
-('20000000-0000-4000-8000-000000000030', 'AI-2', 'Đạo đức và trách nhiệm khi dùng A.I.', NULL, NULL, 'ai', 2, '20000000-0000-4000-8000-000000000007'),
-('20000000-0000-4000-8000-000000000031', 'AI-3', 'Sử dụng và ra lệnh hiệu quả cho công cụ A.I.', NULL, NULL, 'ai', 3, '20000000-0000-4000-8000-000000000007');
+-- INFO
+('20000000-0000-4000-8000-000000000008', 'INFO-1', 'Duyệt, tìm kiếm và lọc dữ liệu, thông tin và nội dung số', 'Tìm kiếm thông tin bằng từ khóa và bộ lọc phù hợp, sau đó chọn công cụ và nguồn dữ liệu đáp ứng nhu cầu.', NULL, 'info', 1, '20000000-0000-4000-8000-000000000002'),
+('20000000-0000-4000-8000-000000000009', 'INFO-2', 'Đánh giá dữ liệu, thông tin và nội dung số', 'Đánh giá độ tin cậy, tính chính xác và mức độ liên quan của thông tin bằng cách kiểm tra nguồn và đối chiếu bằng chứng.', NULL, 'info', 2, '20000000-0000-4000-8000-000000000002'),
+('20000000-0000-4000-8000-000000000010', 'INFO-3', 'Quản lý dữ liệu, thông tin và nội dung số', 'Sắp xếp, lưu trữ, truy xuất và quản lý dữ liệu số để sử dụng an toàn, hiệu quả.', NULL, 'info', 3, '20000000-0000-4000-8000-000000000002'),
+-- COMM
+('20000000-0000-4000-8000-000000000011', 'COMM-1', 'Tương tác qua công nghệ số', 'Tương tác với người khác qua các nền tảng số bằng phương thức phù hợp với mục tiêu và bối cảnh.', NULL, 'communication', 1, '20000000-0000-4000-8000-000000000003'),
+('20000000-0000-4000-8000-000000000012', 'COMM-2', 'Chia sẻ thông tin và nội dung qua công nghệ số', 'Chia sẻ dữ liệu và nội dung số, đồng thời ghi nhận nguồn và điều chỉnh quyền truy cập phù hợp.', NULL, 'communication', 2, '20000000-0000-4000-8000-000000000003'),
+('20000000-0000-4000-8000-000000000013', 'COMM-3', 'Sử dụng công nghệ số để thực hiện trách nhiệm công dân', 'Sử dụng dịch vụ số để tham gia đời sống xã hội và thực hiện quyền, trách nhiệm công dân.', NULL, 'communication', 3, '20000000-0000-4000-8000-000000000003'),
+('20000000-0000-4000-8000-000000000014', 'COMM-4', 'Hợp tác qua công nghệ số', 'Cùng tạo lập tài liệu, trao đổi ý tưởng và phối hợp công việc thông qua công cụ số.', NULL, 'communication', 4, '20000000-0000-4000-8000-000000000003'),
+('20000000-0000-4000-8000-000000000015', 'COMM-5', 'Quy tắc ứng xử trên mạng', 'Giao tiếp tôn trọng, phù hợp và có trách nhiệm; nhận biết chuẩn mực ứng xử trong môi trường trực tuyến.', NULL, 'communication', 5, '20000000-0000-4000-8000-000000000003'),
+('20000000-0000-4000-8000-000000000016', 'COMM-6', 'Quản lý danh tính số', 'Tạo lập và quản lý danh tính số, bảo vệ danh tiếng và dấu vết cá nhân trên các dịch vụ trực tuyến.', NULL, 'communication', 6, '20000000-0000-4000-8000-000000000003'),
+-- CREATE
+('20000000-0000-4000-8000-000000000017', 'CREATE-1', 'Phát triển nội dung số', 'Tạo và chỉnh sửa văn bản, hình ảnh, âm thanh, video hoặc các dạng nội dung số khác.', NULL, 'content', 1, '20000000-0000-4000-8000-000000000004'),
+('20000000-0000-4000-8000-000000000018', 'CREATE-2', 'Tích hợp và tạo lập lại nội dung số', 'Kết hợp và điều chỉnh nội dung có sẵn để tạo sản phẩm mới, phù hợp với giấy phép và nguồn sử dụng.', NULL, 'content', 2, '20000000-0000-4000-8000-000000000004'),
+('20000000-0000-4000-8000-000000000019', 'CREATE-3', 'Bản quyền và giấy phép sử dụng', 'Hiểu và tôn trọng bản quyền, giấy phép, quyền sở hữu trí tuệ khi sử dụng hoặc xuất bản nội dung số.', NULL, 'content', 3, '20000000-0000-4000-8000-000000000004'),
+('20000000-0000-4000-8000-000000000020', 'CREATE-4', 'Lập trình', 'Phân tích vấn đề và xây dựng chuỗi chỉ dẫn để máy tính thực hiện nhiệm vụ hoặc giải quyết vấn đề.', NULL, 'content', 4, '20000000-0000-4000-8000-000000000004'),
+-- SAFETY
+('20000000-0000-4000-8000-000000000021', 'SAFETY-1', 'Bảo vệ thiết bị', 'Bảo vệ thiết bị và nội dung số trước rủi ro, đồng thời cập nhật và sử dụng biện pháp bảo mật phù hợp.', NULL, 'safety', 1, '20000000-0000-4000-8000-000000000005'),
+('20000000-0000-4000-8000-000000000022', 'SAFETY-2', 'Bảo vệ dữ liệu cá nhân và quyền riêng tư', 'Bảo vệ dữ liệu cá nhân, quyền riêng tư và kiểm soát cách thông tin được thu thập, chia sẻ, sử dụng.', NULL, 'safety', 2, '20000000-0000-4000-8000-000000000005'),
+('20000000-0000-4000-8000-000000000023', 'SAFETY-3', 'Bảo vệ sức khỏe và tinh thần', 'Sử dụng công nghệ số an toàn, cân bằng và lành mạnh; nhận biết ảnh hưởng tới sức khỏe thể chất và tinh thần.', NULL, 'safety', 3, '20000000-0000-4000-8000-000000000005'),
+('20000000-0000-4000-8000-000000000024', 'SAFETY-4', 'Bảo vệ môi trường', 'Nhận biết tác động môi trường của thiết bị và dịch vụ số, lựa chọn cách sử dụng bền vững hơn.', NULL, 'safety', 4, '20000000-0000-4000-8000-000000000005'),
+-- SOLVE
+('20000000-0000-4000-8000-000000000025', 'SOLVE-1', 'Giải quyết vấn đề kỹ thuật', 'Nhận diện sự cố thiết bị hoặc phần mềm và áp dụng các bước xử lý phù hợp.', NULL, 'problem_solving', 1, '20000000-0000-4000-8000-000000000006'),
+('20000000-0000-4000-8000-000000000026', 'SOLVE-2', 'Xác định nhu cầu và giải pháp công nghệ', 'Xác định nhu cầu, đánh giá công cụ số và lựa chọn giải pháp công nghệ phù hợp với hoàn cảnh.', NULL, 'problem_solving', 2, '20000000-0000-4000-8000-000000000006'),
+('20000000-0000-4000-8000-000000000027', 'SOLVE-3', 'Sử dụng sáng tạo công nghệ số', 'Ứng dụng công nghệ số theo cách mới để tạo giá trị, cải tiến quy trình và giải quyết vấn đề.', NULL, 'problem_solving', 3, '20000000-0000-4000-8000-000000000006'),
+('20000000-0000-4000-8000-000000000028', 'SOLVE-4', 'Xác định lỗ hổng năng lực số', 'Đánh giá năng lực số của bản thân, xác định điểm cần cải thiện và tìm cơ hội học tập phù hợp.', NULL, 'problem_solving', 4, '20000000-0000-4000-8000-000000000006'),
+-- AI
+('20000000-0000-4000-8000-000000000029', 'AI-1', 'Hiểu nguyên lý về A.I.', 'Nắm các khái niệm cơ bản về trí tuệ nhân tạo, dữ liệu, mô hình và cách hệ thống AI tạo kết quả.', NULL, 'ai', 1, '20000000-0000-4000-8000-000000000007'),
+('20000000-0000-4000-8000-000000000030', 'AI-2', 'Đạo đức và trách nhiệm khi dùng A.I.', 'Nhận diện thiên lệch, quyền riêng tư, bản quyền và các rủi ro; sử dụng AI minh bạch, có trách nhiệm.', NULL, 'ai', 2, '20000000-0000-4000-8000-000000000007'),
+('20000000-0000-4000-8000-000000000031', 'AI-3', 'Sử dụng và ra lệnh hiệu quả cho công cụ A.I.', 'Viết yêu cầu rõ ràng, kiểm tra đầu ra và lựa chọn công cụ AI phù hợp để hỗ trợ công việc.', NULL, 'ai', 3, '20000000-0000-4000-8000-000000000007');
 
-UPDATE skills SET description = CASE code
-    WHEN 'INFO-1' THEN 'Tìm kiếm thông tin bằng từ khóa và bộ lọc phù hợp, sau đó chọn công cụ và nguồn dữ liệu đáp ứng nhu cầu.'
-    WHEN 'INFO-2' THEN 'Đánh giá độ tin cậy, tính chính xác và mức độ liên quan của thông tin bằng cách kiểm tra nguồn và đối chiếu bằng chứng.'
-    WHEN 'INFO-3' THEN 'Sắp xếp, lưu trữ, truy xuất và quản lý dữ liệu số để sử dụng an toàn, hiệu quả.'
-    WHEN 'COMM-1' THEN 'Tương tác với người khác qua các nền tảng số bằng phương thức phù hợp với mục tiêu và bối cảnh.'
-    WHEN 'COMM-2' THEN 'Chia sẻ dữ liệu và nội dung số, đồng thời ghi nhận nguồn và điều chỉnh quyền truy cập phù hợp.'
-    WHEN 'COMM-3' THEN 'Sử dụng dịch vụ số để tham gia đời sống xã hội và thực hiện quyền, trách nhiệm công dân.'
-    WHEN 'COMM-4' THEN 'Cùng tạo lập tài liệu, trao đổi ý tưởng và phối hợp công việc thông qua công cụ số.'
-    WHEN 'COMM-5' THEN 'Giao tiếp tôn trọng, phù hợp và có trách nhiệm; nhận biết chuẩn mực ứng xử trong môi trường trực tuyến.'
-    WHEN 'COMM-6' THEN 'Tạo lập và quản lý danh tính số, bảo vệ danh tiếng và dấu vết cá nhân trên các dịch vụ trực tuyến.'
-    WHEN 'CREATE-1' THEN 'Tạo và chỉnh sửa văn bản, hình ảnh, âm thanh, video hoặc các dạng nội dung số khác.'
-    WHEN 'CREATE-2' THEN 'Kết hợp và điều chỉnh nội dung có sẵn để tạo sản phẩm mới, phù hợp với giấy phép và nguồn sử dụng.'
-    WHEN 'CREATE-3' THEN 'Hiểu và tôn trọng bản quyền, giấy phép, quyền sở hữu trí tuệ khi sử dụng hoặc xuất bản nội dung số.'
-    WHEN 'CREATE-4' THEN 'Phân tích vấn đề và xây dựng chuỗi chỉ dẫn để máy tính thực hiện nhiệm vụ hoặc giải quyết vấn đề.'
-    WHEN 'SAFETY-1' THEN 'Bảo vệ thiết bị và nội dung số trước rủi ro, đồng thời cập nhật và sử dụng biện pháp bảo mật phù hợp.'
-    WHEN 'SAFETY-2' THEN 'Bảo vệ dữ liệu cá nhân, quyền riêng tư và kiểm soát cách thông tin được thu thập, chia sẻ, sử dụng.'
-    WHEN 'SAFETY-3' THEN 'Sử dụng công nghệ số an toàn, cân bằng và lành mạnh; nhận biết ảnh hưởng tới sức khỏe thể chất và tinh thần.'
-    WHEN 'SAFETY-4' THEN 'Nhận biết tác động môi trường của thiết bị và dịch vụ số, lựa chọn cách sử dụng bền vững hơn.'
-    WHEN 'SOLVE-1' THEN 'Nhận diện sự cố thiết bị hoặc phần mềm và áp dụng các bước xử lý phù hợp.'
-    WHEN 'SOLVE-2' THEN 'Xác định nhu cầu, đánh giá công cụ số và lựa chọn giải pháp công nghệ phù hợp với hoàn cảnh.'
-    WHEN 'SOLVE-3' THEN 'Ứng dụng công nghệ số theo cách mới để tạo giá trị, cải tiến quy trình và giải quyết vấn đề.'
-    WHEN 'SOLVE-4' THEN 'Đánh giá năng lực số của bản thân, xác định điểm cần cải thiện và tìm cơ hội học tập phù hợp.'
-    WHEN 'AI-1' THEN 'Nắm các khái niệm cơ bản về trí tuệ nhân tạo, dữ liệu, mô hình và cách hệ thống AI tạo kết quả.'
-    WHEN 'AI-2' THEN 'Nhận diện thiên lệch, quyền riêng tư, bản quyền và các rủi ro; sử dụng AI minh bạch, có trách nhiệm.'
-    WHEN 'AI-3' THEN 'Viết yêu cầu rõ ràng, kiểm tra đầu ra và lựa chọn công cụ AI phù hợp để hỗ trợ công việc.'
-    ELSE description
-END
-WHERE code LIKE 'INFO-%' OR code LIKE 'COMM-%' OR code LIKE 'CREATE-%'
-   OR code LIKE 'SAFETY-%' OR code LIKE 'SOLVE-%' OR code LIKE 'AI-%';
 
 INSERT INTO tags (id, name, slug) VALUES
 ('30000000-0000-4000-8000-000000000001', 'Giao tiếp', 'giao-tiep'),
