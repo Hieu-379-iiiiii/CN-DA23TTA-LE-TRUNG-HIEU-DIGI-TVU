@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Editor } from '@tinymce/tinymce-react'
-import { apiRequest } from '../../api'
+import { apiRequest, apiUpload } from '../../api'
 import ImageUploader from '../../components/ImageUploader'
 import SkillTargetPicker from '../../components/SkillTargetPicker'
 import { CONTENT_LEVELS, levelLabel } from '../../contentLevel'
@@ -184,6 +184,13 @@ export default function PostEditorPage() {
                   menubar: 'file edit view insert format tools table help',
                   plugins: 'advlist anchor autolink charmap codesample emoticons fullscreen help image link lists media preview searchreplace table visualblocks wordcount',
                   toolbar: 'undo redo | blocks fontsize | bold italic underline forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media table | removeformat fullscreen',
+                  automatic_uploads: true,
+                  images_upload_handler: async (blobInfo: { blob: () => Blob; filename: () => string }) => {
+                    const blob = blobInfo.blob()
+                    const file = new File([blob], blobInfo.filename(), { type: blob.type })
+                    const response = await apiUpload<{ data: { url: string } }>('/api/uploads/image', file)
+                    return response.data.url
+                  },
                   content_style: 'body { font-family: Inter, Arial, sans-serif; font-size: 16px; line-height: 1.65; }',
                   promotion: false,
                   branding: false,
