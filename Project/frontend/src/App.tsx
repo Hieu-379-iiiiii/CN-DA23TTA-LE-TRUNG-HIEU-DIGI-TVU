@@ -3,6 +3,7 @@ import Header from './components/Header'
 import HomePage from './pages/HomePage'
 import CoursePage from './pages/CoursePage'
 import SkillPage from './pages/SkillPage'
+import DigitalCompetencePage from './pages/DigitalCompetencePage'
 import UserPage from './pages/UserPage'
 import DiscoverPage from './pages/DiscoverPage'
 import SearchPage from './pages/SearchPage'
@@ -44,6 +45,7 @@ function AppRoutes() {
 						<Route path="/course/:courseId" element={<CoursePage />} />
 						<Route path="/skill" element={<SkillPage />} />
 						<Route path="/skill/:skillId" element={<SkillPage />} />
+						<Route path="/nang-luc-so" element={<DigitalCompetencePage />} />
 						<Route path="/skill-tree" element={<SkillTreePage />} />
 						<Route path="/skill-tree/:treeId" element={<SkillTreePage />} />
 						<Route path="/assessment" element={<AssessmentPage />} />

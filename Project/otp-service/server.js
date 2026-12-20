@@ -77,9 +77,9 @@ function getTransporter() {
 function emailContent(purpose, code) {
   const action = purpose === 'signup' ? 'complete your account registration' : 'reset your password';
   return {
-    subject: 'Your Digi TVU verification code',
-    text: `Use this verification code to ${action}: ${code}\n\nIt expires in 2 minutes. If you did not request this, you can ignore this email.`,
-    html: `<p>Use this verification code to ${action}:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p>This code expires in 2 minutes. If you did not request this, you can ignore this email.</p>`,
+    subject: 'Mã xác thực OTP - Verification Code',
+    text: `Sử dụng mã này để ${action}: ${code}\n\n Nó sẽ hết hạn sau 2 phút. Nếu bạn không có yêu cầu này, bạn có thể bỏ qua email này.`,
+    html: `<p>ùng mã này để ${action}:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p><p>Mã này sẽ hết hạn sau 2 phút. Nếu bạn không yêu cầu điều này, bạn có thể bỏ qua email này.</p>`,
   };
 }
 
@@ -91,17 +91,17 @@ app.post('/otp/request', requireServiceKey, async (req, res, next) => {
   const payload = req.body?.payload ?? null;
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !['signup', 'password_reset'].includes(purpose)) {
-    return res.status(400).json({ success: false, message: 'A valid email and OTP purpose are required' });
+    return res.status(400).json({ success: false, message: 'Email và mục đích OTP hợp lệ là bắt buộc' });
   }
   if (purpose === 'signup' && (!payload || typeof payload !== 'object' || Array.isArray(payload))) {
-    return res.status(400).json({ success: false, message: 'Signup details are required' });
+    return res.status(400).json({ success: false, message: 'Chi tiết đăng ký là bắt buộc' });
   }
 
   const now = Date.now();
   const existing = database.prepare('SELECT created_at FROM otp_challenges WHERE email = ? AND purpose = ?').get(email, purpose);
   if (existing && now - existing.created_at < RESEND_COOLDOWN_MS) {
     const retryAfterSeconds = Math.ceil((RESEND_COOLDOWN_MS - (now - existing.created_at)) / 1000);
-    return res.status(429).json({ success: false, message: 'Please wait before requesting another code', retryAfterSeconds });
+    return res.status(429).json({ success: false, message: 'Xin vui lòng đợi trước khi yêu cầu mã khác', retryAfterSeconds });
   }
 
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
@@ -125,7 +125,7 @@ app.post('/otp/request', requireServiceKey, async (req, res, next) => {
       to: email,
       ...content,
     });
-    res.status(202).json({ success: true, message: 'Verification code sent', expiresInSeconds: OTP_TTL_MS / 1000 });
+    res.status(202).json({ success: true, message: 'Mã xác thực đã được gửi', expiresInSeconds: OTP_TTL_MS / 1000 });
   } catch (error) {
     database.prepare('DELETE FROM otp_challenges WHERE email = ? AND purpose = ? AND code_hash = ?').run(email, purpose, codeHash);
     next(error);
@@ -137,16 +137,16 @@ app.post('/otp/verify', requireServiceKey, (req, res) => {
   const purpose = req.body?.purpose;
   const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !['signup', 'password_reset'].includes(purpose) || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ success: false, message: 'Valid email, purpose, and six-digit code are required' });
+    return res.status(400).json({ success: false, message: 'Email, mục đích và mã 6 chữ số hợp lệ là bắt buộc' });
   }
 
   const challenge = database.prepare('SELECT * FROM otp_challenges WHERE email = ? AND purpose = ?').get(email, purpose);
   if (!challenge || challenge.expires_at <= Date.now()) {
     if (challenge) database.prepare('DELETE FROM otp_challenges WHERE email = ? AND purpose = ?').run(email, purpose);
-    return res.status(400).json({ success: false, message: 'Code is invalid or expired' });
+    return res.status(400).json({ success: false, message: 'Mã xác thực không hợp lệ hoặc đã hết hạn' });
   }
   if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
-    return res.status(429).json({ success: false, message: 'Maximum verification attempts reached; request a new code' });
+    return res.status(429).json({ success: false, message: 'Đã đạt đến số lần xác thực tối đa' });
   }
 
   if (!safeEqual(hashCode(email, purpose, code), challenge.code_hash)) {
@@ -154,7 +154,7 @@ app.post('/otp/verify', requireServiceKey, (req, res) => {
     database.prepare('UPDATE otp_challenges SET attempts = ? WHERE email = ? AND purpose = ?').run(attempts, email, purpose);
     return res.status(attempts >= OTP_MAX_ATTEMPTS ? 429 : 400).json({
       success: false,
-      message: attempts >= OTP_MAX_ATTEMPTS ? 'Maximum verification attempts reached; request a new code' : 'Code is invalid or expired',
+      message: attempts >= OTP_MAX_ATTEMPTS ? 'Đã đạt đến số lần xác thực tối đa' : 'Mã xác thực không hợp lệ hoặc đã hết hạn',
       attemptsRemaining: Math.max(0, OTP_MAX_ATTEMPTS - attempts),
     });
   }
@@ -164,7 +164,7 @@ app.post('/otp/verify', requireServiceKey, (req, res) => {
   try {
     payload = challenge.payload ? JSON.parse(challenge.payload) : null;
   } catch {
-    return res.status(500).json({ success: false, message: 'Stored verification data is invalid' });
+    return res.status(500).json({ success: false, message: 'Dữ liệu xác thực đã lưu không hợp lệ' });
   }
   return res.json({ success: true, data: { email, purpose, payload } });
 });
@@ -174,7 +174,7 @@ app.use((error, req, res, next) => {
   const status = Number.isInteger(error.status) ? error.status : 502;
   res.status(status).json({
     success: false,
-    message: status === 503 ? error.message : 'Unable to send verification email',
+    message: status === 503 ? error.message : 'Không thể gửi email xác thực',
   });
 });
 

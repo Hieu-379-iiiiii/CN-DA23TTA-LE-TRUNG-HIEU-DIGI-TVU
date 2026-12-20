@@ -44,7 +44,7 @@ export default function SkillTargetPicker({ skills, value, onChange, showRewards
   }
 
   return <section className={`skill-target-picker${showRewards ? ' with-rewards' : ''}`}>
-    <header><div><strong>{title}</strong><p>{showRewards ? 'Thưởng chỉ áp dụng khi hoàn thành khóa học.' : 'Thêm kỹ năng cụ thể để gợi ý nội dung phù hợp.'}</p></div><span>{selected.size} đã thêm</span></header>
+    <header><div><strong>{title}</strong><p>{showRewards ? 'Thưởng chỉ áp dụng khi hoàn thành khóa học; mức tăng bị giới hạn bởi bậc kỹ năng đã chọn.' : 'Thêm kỹ năng cụ thể để gợi ý nội dung phù hợp.'}</p></div><span>{selected.size} đã thêm</span></header>
     {!subskills.length ? <p className="skill-target-empty">Chưa có kỹ năng con để chọn.</p> : <>
       <div className="skill-target-add">
         <input aria-label="Tìm kỹ năng con" value={query} onChange={event => { setQuery(event.target.value); setSelectedSkillId('') }} placeholder="Tìm kỹ năng con…" />
@@ -67,7 +67,7 @@ export default function SkillTargetPicker({ skills, value, onChange, showRewards
             <label className="skill-target-level">Bậc<select aria-label={`Bậc yêu cầu cho ${skill.name}`} value={target.level} onChange={event => update(skill.id, { level: Number(event.target.value) as ContentLevel })}>
               {CONTENT_LEVELS.map(level => <option key={level} value={level}>{levelLabel(level)}</option>)}
             </select></label>
-            {showRewards && <label className="skill-target-reward-field">Giới hạn sau khóa học (%)<input type="number" min="0" max="100" step="1" value={target.maxProgress ?? 100} onChange={event => update(skill.id, { maxProgress: Number(event.target.value) })} /></label>}
+            {showRewards && <label className="skill-target-reward-field">Giới hạn sau khóa học (%)<input type="number" min="0" max="100" step="1" value={target.maxProgress ?? 100} onChange={event => update(skill.id, { maxProgress: Number(event.target.value) })} /><small>Luôn bị chặn thêm bởi bậc kỹ năng: tối đa {((target.level / 8) * 100).toFixed(1)}%.</small></label>}
             {showRewards && <label className="skill-target-reward-field">Mức tăng (%)<input type="number" min="0" max="100" step="1" value={target.increaseAmount ?? 0} onChange={event => update(skill.id, { increaseAmount: Number(event.target.value) })} /></label>}
             <button type="button" className="skill-target-remove" aria-label={`Xóa ${skill.name}`} onClick={() => remove(skill.id)}>×</button>
           </div>

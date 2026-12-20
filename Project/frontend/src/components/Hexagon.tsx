@@ -71,8 +71,22 @@ export default function Hexagon() {
         <div className="competence-grid">
           <div className="hexagon-canvas">
             <svg viewBox="0 0 500 500" role="img" aria-label="Sáu lĩnh vực năng lực số">
-              <polygon points="250,194 298.5,222 298.5,278 250,306 201.5,278 201.5,222" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.5" />
-              <text x="250" y="255" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="800">NĂNG LỰC SỐ</text>
+              <g
+                className="hexagon-center-link"
+                onClick={() => navigate('/nang-luc-so')}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    navigate('/nang-luc-so')
+                  }
+                }}
+                role="button"
+                aria-label="Tìm hiểu về năng lực số"
+                tabIndex={0}
+              >
+                <polygon points="250,194 298.5,222 298.5,278 250,306 201.5,278 201.5,222" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.5" />
+                <text x="250" y="255" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="800">NĂNG LỰC SỐ</text>
+              </g>
               {sectors.map((sector, index) => {
                 const layout = layouts.find(item => item.sector === sector.sector) || layouts[index % layouts.length]
                 return (

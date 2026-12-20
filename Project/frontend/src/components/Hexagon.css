@@ -74,6 +74,26 @@
     overflow: visible;
 }
 
+.hexagon-center-link {
+    cursor: pointer;
+    outline: none;
+}
+
+.hexagon-center-link polygon {
+    transition: fill .2s ease, stroke .2s ease, filter .2s ease;
+}
+
+.hexagon-center-link:hover polygon,
+.hexagon-center-link:focus-visible polygon {
+    fill: #eff6ff;
+    stroke: #2563eb;
+    filter: drop-shadow(0 3px 5px rgba(37, 99, 235, .2));
+}
+
+.hexagon-center-link:focus-visible text {
+    text-decoration: underline;
+}
+
 
 .skill-sector{
     cursor:pointer;

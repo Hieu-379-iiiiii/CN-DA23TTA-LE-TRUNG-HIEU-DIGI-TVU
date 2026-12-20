@@ -268,7 +268,8 @@ CREATE TABLE user_skill_progress (
     skill_id UUID NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
     progress DOUBLE PRECISION NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (user_id, skill_id)
+    UNIQUE (user_id, skill_id),
+    CONSTRAINT user_skill_progress_range CHECK (progress BETWEEN 0 AND 100)
 );
 
 -- UI CARDS... BASICALLY ADS, NO IDEA IF I WILL USE, BUT MADE JUST IN CASE :3
@@ -329,7 +330,7 @@ CREATE TABLE skill_assessment_questions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     question_text TEXT NOT NULL,
     question_type VARCHAR(20) NOT NULL DEFAULT 'single_choice'
-        CHECK (question_type IN ('single_choice', 'multiple_choice')),
+        CHECK (question_type = 'single_choice'),
     position INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -339,8 +340,7 @@ CREATE TABLE skill_assessment_options (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     question_id UUID NOT NULL REFERENCES skill_assessment_questions(id) ON DELETE CASCADE,
     option_text TEXT NOT NULL,
-    is_correct BOOLEAN NOT NULL DEFAULT FALSE,
-    score INT NOT NULL DEFAULT 0 CONSTRAINT skill_assessment_options_score_nonnegative CHECK (score >= 0),
+    score INT NOT NULL DEFAULT 0 CONSTRAINT skill_assessment_options_score_range CHECK (score BETWEEN 0 AND 100),
     position INT NOT NULL DEFAULT 0
 );
 
