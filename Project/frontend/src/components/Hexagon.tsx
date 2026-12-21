@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiRequest } from '../api'
 import type { Skill } from '../types/database'
@@ -25,6 +25,7 @@ export default function Hexagon() {
   const [sectors, setSectors] = useState<SkillWithMastery[]>([])
   const [activeId, setActiveId] = useState('')
   const [loading, setLoading] = useState(true)
+  const lastSectorTap = useRef<{ id: string; time: number } | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -49,6 +50,23 @@ export default function Hexagon() {
   const isLoggedIn = Boolean(localStorage.getItem('auth_token'))
   const needsAssessment = isLoggedIn && sectors.some(sector => sector.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0))
   const selectedNeedsAssessment = isLoggedIn && (selectedSector?.children.some(skill => skill.assessmentRequired || skill.mastery === null || skill.mastery <= 0) ?? false)
+
+  const handleSectorClick = (sectorId: string, tapTime: number) => {
+    const isTouchDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    if (!isTouchDevice) {
+      navigate(`/skill/${sectorId}`)
+      return
+    }
+
+    const previousTap = lastSectorTap.current
+    setActiveId(sectorId)
+    if (previousTap?.id === sectorId && tapTime - previousTap.time <= 700) {
+      lastSectorTap.current = null
+      navigate(`/skill/${sectorId}`)
+      return
+    }
+    lastSectorTap.current = { id: sectorId, time: tapTime }
+  }
 
   return (
     <section className="panel competence-panel">
@@ -94,7 +112,7 @@ export default function Hexagon() {
                     key={sector.id}
                     className={`skill-sector sector-${index + 1}${activeId === sector.id ? ' active-sector' : ''}`}
                     onMouseEnter={() => setActiveId(sector.id)}
-                    onClick={() => navigate(`/skill/${sector.id}`)}
+                    onClick={event => handleSectorClick(sector.id, event.timeStamp)}
                     onKeyDown={event => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault()

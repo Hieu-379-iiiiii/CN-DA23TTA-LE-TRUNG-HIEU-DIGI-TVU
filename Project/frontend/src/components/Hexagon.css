@@ -433,7 +433,35 @@
         padding:12px
     }
     .hexagon-canvas{
-        min-height:330px
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 1;
+    }
+
+    .hexagon-canvas svg {
+        width: 100%;
+        max-width: none;
+    }
+
+    .skill-sector,
+    .hexagon-center-link {
+        touch-action: manipulation;
+    }
+
+    .skill-sector .sector-label text:first-child {
+        font-size: 14px;
+    }
+
+    .skill-sector .sector-label text:last-child {
+        font-size: 11px;
+    }
+
+    .hexagon-center-link text {
+        font-size: 13px;
+    }
+
+    .skill-sector.active-sector {
+        transform: none;
     }
 
     .skill-and-score-list {
