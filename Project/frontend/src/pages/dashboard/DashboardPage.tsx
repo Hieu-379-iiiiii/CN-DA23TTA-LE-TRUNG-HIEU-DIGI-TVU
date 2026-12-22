@@ -5,6 +5,7 @@ import type { User } from '../../types/database'
 import SkillsListingPage from './SkillsListingPage'
 import SkillTreeListingPage from './SkillTreeListingPage'
 import SkillAssessmentEditorPage from './SkillAssessmentEditorPage'
+import PostsListingPage from './PostsListingPage'
 import './DashboardPage.css'
 
 type EntityKey = 'posts' | 'courses' | 'skills' | 'tags' | 'series' | 'tests' | 'cards' | 'users' | 'units' | 'skill_trees' | 'skill_assessments'
@@ -102,7 +103,9 @@ export default function DashboardPage() {
     try {
       const endpoint = entity === 'courses'
         ? `${entities[entity].endpoint}?limit=100&includeDrafts=true`
-        : `${entities[entity].endpoint}?limit=100`
+        : entity === 'posts'
+          ? `${entities[entity].endpoint}?limit=100&includeCourse=true`
+          : `${entities[entity].endpoint}?limit=100`
       const response = await apiRequest<{ data: Record<string, unknown>[] }>(endpoint)
       setRows(response.data)
     } catch (err) {
@@ -219,10 +222,19 @@ export default function DashboardPage() {
           ))}
         </section>
 
-        {active === 'skills' ? <SkillsListingPage /> : active === 'skill_trees' ? <SkillTreeListingPage /> : active === 'skill_assessments' ? <SkillAssessmentEditorPage /> : config && <section className="cms-panel">
+        {active === 'skills' ? <SkillsListingPage /> : active === 'skill_trees' ? <SkillTreeListingPage /> : active === 'skill_assessments' ? <SkillAssessmentEditorPage /> : active === 'posts' ? (
+          <PostsListingPage
+            posts={rows}
+            loading={loading}
+            error={error}
+            onCreate={() => navigate('/dashboard/post/new')}
+            onEdit={id => navigate(`/dashboard/post/${id}/edit`)}
+            onDelete={id => deleteRecord(id)}
+          />
+        ) : config && <section className="cms-panel">
           <div className="cms-panel-heading">
             <div><span>Dữ liệu</span><h2>{config.label}</h2></div>
-            {active !== 'users' && active !== 'units' && <button type="button" className="cms-add" onClick={() => active === 'posts' ? navigate('/dashboard/post/new') : active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
+            {active !== 'users' && active !== 'units' && <button type="button" className="cms-add" onClick={() => active === 'series' ? navigate('/dashboard/series/new') : active === 'tests' ? navigate('/dashboard/test/new') : active === 'courses' ? navigate('/dashboard/course/new') : (setEditing({}), setCreating(true))}>+ Thêm mới</button>}
           </div>
 
           {error && <p className="cms-error">{error}</p>}
@@ -237,7 +249,7 @@ export default function DashboardPage() {
                         const value = row[field.key]
                         return <td key={field.key}>{field.key === 'biasVector' && Array.isArray(value) ? `${value.length} trọng số · ${(value as number[]).slice(0, 3).map(item => item.toFixed(2)).join(', ')}…` : String(value ?? '—')}</td>
                       })}
-                      <td><div className="cms-actions"><button onClick={() => active === 'posts' ? navigate(`/dashboard/post/${String(row.id)}/edit`) : active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : active === 'courses' ? navigate(`/dashboard/course/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && active !== 'units' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
+                      <td><div className="cms-actions"><button onClick={() => active === 'series' ? navigate(`/dashboard/series/${String(row.id)}/edit`) : active === 'tests' ? navigate(`/dashboard/test/${String(row.id)}/edit`) : active === 'courses' ? navigate(`/dashboard/course/${String(row.id)}/edit`) : (setEditing(row), setCreating(false))}>Sửa</button>{active !== 'users' && active !== 'units' && <button className="danger" onClick={() => deleteRecord(row.id)}>Xóa</button>}</div></td>
                     </tr>
                   ))}
                   {!rows.length && <tr><td colSpan={5} className="cms-empty">Chưa có dữ liệu</td></tr>}

@@ -12,8 +12,8 @@ function slugify(value) { return String(value || '').normalize('NFD').replace(/[
 async function uniquePostSlug(title, excludeId) { const base=slugify(title); let candidate=base,suffix=2; while(true){const existing=await prisma.post.findUnique({where:{slug:candidate},select:{id:true}});if(!existing||(excludeId&&existing.id===excludeId))return candidate;candidate=`${base}-${suffix++}`;} }
 function flattenPost(post){return post?{...post,tags:(post.tags||[]).map(item=>item.tag).filter(Boolean)}:post;}
 
-router.get('/', async (req,res,next)=>{
-  try { const limit=Math.min(100,Math.max(1,Number(req.query.limit||20)));const offset=Math.max(0,Number(req.query.offset||0));const rows=await prisma.post.findMany({where:{visibility:{not:'course'}},take:limit,skip:offset,orderBy:{createdAt:'desc'},include:{tags:{include:{tag:true}},skillTargets:{include:{skill:{select:{id:true,name:true,parentId:true}}}}}});res.json({success:true,data:rows.map(flattenPost),pagination:{limit,offset}}); }
+router.get('/', optionalAuthenticate, async (req,res,next)=>{
+  try { const limit=Math.min(100,Math.max(1,Number(req.query.limit||20)));const offset=Math.max(0,Number(req.query.offset||0));const includeCourse=req.query.includeCourse==='true'&&req.user?.role==='admin';const rows=await prisma.post.findMany({where:includeCourse?{}:{visibility:{not:'course'}},take:limit,skip:offset,orderBy:{createdAt:'desc'},include:{tags:{include:{tag:true}},skillTargets:{include:{skill:{select:{id:true,name:true,parentId:true}}}},...(includeCourse?{course:{select:{id:true,title:true}},steps:{select:{course:{select:{id:true,title:true}}}}}:{})}});res.json({success:true,data:rows.map(flattenPost),pagination:{limit,offset}}); }
   catch(error){next(error)}
 });
 
