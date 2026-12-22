@@ -1,7 +1,7 @@
 # ĐỀ TÀI: XÂY DỰNG ỨNG DỤNG HỖ TRỢ PHÁT TRIỂN KỸ NĂNG SỐ CHO SINH VIÊN ĐẠI HỌC TRÀ VINH
  
 <p align="center">
-  <img src="/DOC/IMGS/DigiTVU_ICOn.png" alt="DIGI TVU Logo" width="180">
+  <img width="180" height="180" alt="DigiTVU_ICOn" src="https://github.com/user-attachments/assets/e705fa49-9013-4c0a-9777-547d1beed9f1" />
 </p>
 
 <p align="center">
