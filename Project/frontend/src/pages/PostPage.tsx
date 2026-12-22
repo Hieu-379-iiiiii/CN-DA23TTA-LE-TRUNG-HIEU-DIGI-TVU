@@ -15,15 +15,32 @@ export default function PostPage() {
 
   useEffect(() => {
     if (!postId) return
-    setLoading(true)
-    setError('')
+
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      setPost(null)
+      setLoading(true)
+      setError('')
+    })
 
     apiRequest<{ data: Post }>(`/api/posts/${postId}`)
-      .then(response => setPost(response.data))
-      .catch(loadError =>
-        setError(loadError instanceof Error ? loadError.message : 'Không thể tải bài viết')
-      )
-      .finally(() => setLoading(false))
+      .then(response => {
+        if (!cancelled) setPost(response.data)
+      })
+      .catch(loadError => {
+        if (!cancelled) {
+          setError(loadError instanceof Error ? loadError.message : 'Không thể tải bài viết')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [postId])
 
   async function completeAndNext() {
