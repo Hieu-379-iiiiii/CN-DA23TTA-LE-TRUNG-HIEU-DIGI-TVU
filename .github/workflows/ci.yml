@@ -71,6 +71,9 @@ jobs:
       - name: Generate Prisma client
         run: npm run prisma:generate
 
+      - name: Run backend tests
+        run: node --test ../tests/*.test.js
+
   docker:
     name: Docker builds
     runs-on: ubuntu-latest
